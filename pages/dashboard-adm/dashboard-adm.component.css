@@ -138,7 +138,7 @@ body {
 /* Charts Section */
 .charts-section {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
     gap: 20px;
     margin-bottom: 20px;
 }
@@ -257,10 +257,50 @@ tr:hover {
     font-size: 1.2rem;
 }
 
+/* Touch improvements for mobile */
+@media (hover: none) and (pointer: coarse) {
+    .back-btn {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    
+    .card {
+        transition: none;
+    }
+    
+    .card:active {
+        transform: scale(0.98);
+    }
+}
+
 /* Responsive Design */
+@media (max-width: 1200px) {
+    .charts-section {
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    }
+}
+
+@media (max-width: 992px) {
+    .container {
+        max-width: 100%;
+    }
+
+    .summary-cards {
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    }
+
+    .charts-section {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
 @media (max-width: 768px) {
     body {
         padding: 10px;
+    }
+
+    .header {
+        padding: 15px 20px;
     }
 
     .header-content {
@@ -269,49 +309,344 @@ tr:hover {
         text-align: center;
     }
 
+    .header h1 {
+        font-size: 1.5rem;
+    }
+
     .summary-cards {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 15px;
+    }
+
+    .card {
+        padding: 20px 15px;
     }
 
     .charts-section {
         grid-template-columns: 1fr;
+        gap: 15px;
     }
 
     .chart-container {
-        padding: 20px;
+        padding: 20px 15px;
+    }
+
+    .chart-container h3 {
+        font-size: 1.1rem;
+        margin-bottom: 15px;
     }
 
     .table-section {
-        padding: 20px;
+        padding: 20px 15px;
+    }
+
+    .table-container {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     table {
         font-size: 0.8rem;
+        min-width: 600px;
     }
 
     th, td {
         padding: 8px 10px;
+        white-space: nowrap;
+    }
+
+    .transaction-type {
+        font-size: 0.7rem;
+        padding: 3px 6px;
+    }
+}
+
+@media (max-width: 640px) {
+    body {
+        padding: 8px;
+    }
+
+    .header {
+        padding: 12px 15px;
+        margin-bottom: 15px;
+    }
+
+    .header h1 {
+        font-size: 1.3rem;
+    }
+
+    .back-btn {
+        padding: 8px 16px;
+        font-size: 0.9rem;
+    }
+
+    .summary-cards {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .card {
+        padding: 18px 15px;
+        gap: 15px;
+    }
+
+    .card-icon {
+        font-size: 2.2rem;
+        width: 55px;
+        height: 55px;
+    }
+
+    .card-content h3 {
+        font-size: 0.8rem;
+        margin-bottom: 6px;
+    }
+
+    .card-value {
+        font-size: 1.6rem;
+    }
+
+    .charts-section {
+        gap: 12px;
+    }
+
+    .chart-container {
+        padding: 15px 12px;
+    }
+
+    .chart-container h3 {
+        font-size: 1rem;
+        margin-bottom: 12px;
+    }
+
+    .table-section {
+        padding: 15px 12px;
+    }
+
+    .table-section h3 {
+        font-size: 1.1rem;
+        margin-bottom: 15px;
+    }
+
+    table {
+        font-size: 0.75rem;
+        min-width: 550px;
+    }
+
+    th, td {
+        padding: 6px 8px;
+    }
+
+    th {
+        font-size: 0.7rem;
     }
 }
 
 @media (max-width: 480px) {
+    body {
+        padding: 5px;
+    }
+
+    .header {
+        padding: 10px 12px;
+        margin-bottom: 12px;
+    }
+
     .header h1 {
-        font-size: 1.4rem;
+        font-size: 1.2rem;
+        line-height: 1.3;
+    }
+
+    .back-btn {
+        padding: 8px 16px;
+        font-size: 0.85rem;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .summary-cards {
+        gap: 10px;
     }
 
     .card {
-        padding: 20px;
+        padding: 15px 12px;
         flex-direction: column;
         text-align: center;
+        gap: 12px;
     }
 
     .card-icon {
         font-size: 2rem;
         width: 50px;
         height: 50px;
+        margin: 0 auto;
+    }
+
+    .card-content h3 {
+        font-size: 0.75rem;
+        margin-bottom: 5px;
     }
 
     .card-value {
-        font-size: 1.5rem;
+        font-size: 1.4rem;
+    }
+
+    .charts-section {
+        gap: 10px;
+    }
+
+    .chart-container {
+        padding: 12px 10px;
+        min-height: 250px;
+    }
+
+    .chart-container h3 {
+        font-size: 0.95rem;
+        margin-bottom: 10px;
+    }
+    
+    .chart-container canvas {
+        max-height: 200px !important;
+    }
+
+    .table-section {
+        padding: 12px 10px;
+    }
+
+    .table-section h3 {
+        font-size: 1rem;
+        margin-bottom: 12px;
+    }
+
+    table {
+        font-size: 0.7rem;
+        min-width: 500px;
+    }
+
+    th, td {
+        padding: 5px 6px;
+    }
+
+    th {
+        font-size: 0.65rem;
+    }
+
+    .transaction-type {
+        font-size: 0.6rem;
+        padding: 2px 4px;
+    }
+
+    .loading-indicator {
+        padding: 40px 15px;
+    }
+
+    .spinner {
+        width: 30px;
+        height: 30px;
+        margin-bottom: 15px;
+    }
+
+    .error-message {
+        padding: 12px 15px;
+        font-size: 0.9rem;
+    }
+}
+
+/* Landscape orientation for small devices */
+@media (max-width: 768px) and (orientation: landscape) {
+    .summary-cards {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+
+    .charts-section {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .card {
+        padding: 15px 12px;
+    }
+
+    .card-icon {
+        font-size: 1.8rem;
+        width: 45px;
+        height: 45px;
+    }
+
+    .card-value {
+        font-size: 1.3rem;
+    }
+}
+
+/* High DPI displays */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+    .chart-container canvas {
+        image-rendering: -webkit-optimize-contrast;
+        image-rendering: crisp-edges;
+    }
+}
+
+/* Very small screens (iPhone SE, etc.) */
+@media (max-width: 375px) {
+    .header h1 {
+        font-size: 1.1rem;
+    }
+    
+    .card-value {
+        font-size: 1.2rem;
+    }
+    
+    .chart-container {
+        min-height: 220px;
+    }
+    
+    .chart-container canvas {
+        max-height: 180px !important;
+    }
+    
+    table {
+        font-size: 0.65rem;
+        min-width: 450px;
+    }
+}
+
+/* Safe area for devices with notches */
+@supports (padding: max(0px)) {
+    body {
+        padding-left: max(5px, env(safe-area-inset-left));
+        padding-right: max(5px, env(safe-area-inset-right));
+    }
+}
+
+/* Print styles */
+@media print {
+    body {
+        background: white;
+        padding: 0;
+    }
+
+    .header {
+        background: white;
+        box-shadow: none;
+        border-bottom: 2px solid #e2e8f0;
+    }
+
+    .back-btn {
+        display: none;
+    }
+
+    .card, .chart-container, .table-section {
+        background: white;
+        box-shadow: none;
+        border: 1px solid #e2e8f0;
+        break-inside: avoid;
+    }
+
+    .charts-section {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .chart-container {
+        height: 300px;
     }
 }
