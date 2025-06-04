@@ -430,7 +430,54 @@ header h1 {
 }
 
 /* Responsive adjustments */
+/* Additional mobile responsiveness */
 @media (max-width: 480px) {
+    body {
+        padding: 5px;
+    }
+
+    .container {
+        padding: 15px;
+        border-radius: 10px;
+    }
+
+    .header {
+        padding: 10px;
+        margin-bottom: 10px;
+    }
+
+    .scanner-section,
+    .operation-section {
+        padding: 15px;
+        margin-bottom: 10px;
+    }
+
+    .qr-reader {
+        height: 300px;
+    }
+
+    .credit-input-group,
+    .debit-input-group {
+        padding: 15px;
+        margin-top: 15px;
+    }
+
+    .input-container {
+        gap: 12px;
+    }
+
+    .credit-input-group input,
+    .debit-input-group select {
+        padding: 10px 12px;
+    }
+
+    .credit-btn,
+    .debit-btn,
+    .btn-primary {
+        padding: 10px 15px;
+        font-size: 0.9rem;
+    }
+
     .transaction-header {
         flex-direction: column;
         align-items: flex-start;
