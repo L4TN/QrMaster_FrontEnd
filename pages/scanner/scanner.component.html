@@ -17,11 +17,13 @@
     <div class="container">
         <header class="header">
             <div class="header-content">
-                <h1>🚪 Scanner QR Code</h1>
-                <div class="attendant-info">
+                <div class="title-section">
+                    <h1>🚪 Scanner QR Code</h1>
                     <span id="attendant-name">Atendente de Entrada</span>
-                    <button id="logout-btn" class="logout-btn" onclick="logout()">Sair</button>
                 </div>
+                <button id="logout-btn" class="btn-icon">
+                    <img src="/assets/icons/logout.svg" alt="Sair">
+                </button>
             </div>
         </header>
 
@@ -50,7 +52,6 @@
     </div>
 
     <script src="/pages/scanner/scanner.component.js"></script>
-    <script src="/pages/scanner/logout-modal.js"></script>
     <script>
         $(document).ready(function() {
             // Currency mask for credit and debit inputs

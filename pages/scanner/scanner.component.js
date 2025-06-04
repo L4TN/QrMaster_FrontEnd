@@ -295,14 +295,8 @@ class ScannerComponent {
                     </div>
                 </div>
                 <div class="credit-input-group">
-                    <label for="refund-amount">Processar Extorno</label>
                     <div class="input-container">
-                        <input 
-                            type="text" 
-                            id="refund-amount" 
-                            placeholder="Valor do extorno"
-                        >
-                        <button id="refund-btn" class="btn-danger">💸 Extorno</button>
+                        <button id="refund-btn" class="btn-danger">💸 Solicitar Extorno</button>
                     </div>
                 </div>
             `;
@@ -515,8 +509,108 @@ class ScannerComponent {
             newScanBtn.addEventListener('click', () => this.resetScanner());
         }
 
+        // Logout functionality
+        const logoutBtn = document.getElementById('logout-btn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', () => this.createLogoutModal());
+        }
+
         // Add global window method for HTML onclick
         window.resetScanner = () => this.resetScanner();
+    }
+
+    // Create logout confirmation modal (same as guest screen)
+    createLogoutModal() {
+        const modalHtml = `
+            <div id="logout-modal" class="modal">
+                <div class="modal-content">
+                    <h2>Sair da Conta</h2>
+                    <p>Tem certeza que deseja sair?</p>
+                    <div class="modal-buttons">
+                        <button id="confirm-logout" class="btn btn-danger">Sair</button>
+                        <button id="cancel-logout" class="btn btn-secondary">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        const modalContainer = document.createElement('div');
+        modalContainer.innerHTML = modalHtml;
+        document.body.appendChild(modalContainer.firstElementChild);
+
+        const modal = document.getElementById('logout-modal');
+        const confirmBtn = document.getElementById('confirm-logout');
+        const cancelBtn = document.getElementById('cancel-logout');
+
+        confirmBtn.addEventListener('click', () => {
+            // Clear all session-related data
+            window.SessionService.clear(); // Clears current user
+            localStorage.clear(); // Additional safeguard to clear all local storage
+            
+            // Redirect to login page with absolute path
+            window.location.href = '/pages/login/login.component.html';
+        });
+
+        cancelBtn.addEventListener('click', () => {
+            modal.remove();
+        });
+
+        // Close modal if clicked outside
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.remove();
+            }
+        });
+
+        // Add some basic CSS for the modal
+        const style = document.createElement('style');
+        style.textContent = `
+            .modal {
+                position: fixed;
+                z-index: 1000;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+                overflow: auto;
+                background-color: rgba(0,0,0,0.4);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .modal-content {
+                background-color: #fefefe;
+                padding: 20px;
+                border-radius: 10px;
+                width: 300px;
+                text-align: center;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            }
+            .modal-buttons {
+                display: flex;
+                justify-content: space-between;
+                margin-top: 20px;
+            }
+            .btn {
+                padding: 10px 20px;
+                border: none;
+                border-radius: 5px;
+                cursor: pointer;
+                transition: background-color 0.3s;
+            }
+            .btn-danger {
+                background-color: #dc3545;
+                color: white;
+            }
+            .btn-secondary {
+                background-color: #6c757d;
+                color: white;
+            }
+            .btn:hover {
+                opacity: 0.9;
+            }
+        `;
+        document.head.appendChild(style);
     }
 
     handleProductSelection() {
@@ -663,7 +757,7 @@ class ScannerComponent {
         const modalHtml = `
             <div id="refund-modal" class="modal refund-modal">
                 <div class="modal-content">
-                    <h2>💸 Processar Extorno</h2>
+                    <h2>💸 Solicitar Extorno</h2>
                     <p><strong>Telefone do Convidado:</strong> ${this.formatPhone(this.state.currentGuestData.telefone)}</p>
                     <p><strong>Saldo Atual:</strong> R$ ${this.state.currentGuestData.saldo.toFixed(2)}</p>
                     
@@ -693,7 +787,7 @@ class ScannerComponent {
                     </div>
                     
                     <div class="modal-buttons">
-                        <button id="confirm-refund" class="btn btn-danger">Processar Extorno</button>
+                        <button id="confirm-refund" class="btn btn-danger">Enviar análise </button>
                         <button id="cancel-refund" class="btn btn-secondary">Cancelar</button>
                     </div>
                 </div>
@@ -721,25 +815,7 @@ class ScannerComponent {
     }
 
     async handleRefundBalance() {
-        const refundAmountInput = document.getElementById('refund-amount');
-        if (!refundAmountInput) {
-            this.showMessage('Campo de valor não encontrado', 'error');
-            return;
-        }
-
-        const refundAmount = this.parseMoneyInput(refundAmountInput.value);
-
-        if (isNaN(refundAmount) || refundAmount <= 0) {
-            this.showMessage('Valor de extorno inválido', 'error');
-            return;
-        }
-
-        if (refundAmount > this.state.currentGuestData.saldo) {
-            this.showMessage('Valor de extorno maior que o saldo disponível', 'error');
-            return;
-        }
-
-        // Show detailed refund modal
+        // Show detailed refund modal directly
         this.showRefundModal();
     }
 
@@ -786,12 +862,6 @@ class ScannerComponent {
             
             // Refresh guest data to show updated balance
             await this.processGuestData(this.state.currentGuestData.telefone);
-            
-            // Clear refund input
-            const refundInput = document.getElementById('refund-amount');
-            if (refundInput) {
-                refundInput.value = '';
-            }
 
         } catch (error) {
             console.error('Erro ao processar extorno:', error);
