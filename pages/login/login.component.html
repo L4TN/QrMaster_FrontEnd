@@ -1,0 +1,46 @@
+<!-- login.component.html-->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quermesse - Login</title>
+    <link rel="stylesheet" href="login.component.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js"></script>
+    <script src="/js/config.js"></script>
+    <script src="/js/services/session.js"></script>
+    <script src="/js/services/api.js"></script>
+</head>
+
+<body>
+  <div class="login-container">
+    <img src="/assets/images/qr-master-logo.png" alt="Logo Quermesse" class="logo">
+    <h3>Quermesse </h3>
+    <br>
+    <div class="input-group">
+      <label for="phone-input">Digite seu telefone celular com DDD:</label>
+      <input type="tel" id="phone-input" 
+             placeholder="(11) 99999-9999" 
+             maxlength="11"
+             required>
+      <span class="input-hint">Formato: (DDD) 9XXXX-XXXX - Apenas celulares</span>
+    </div>
+    
+   <div id="error-message" class="error-message" style="display: none;">
+      <span id="error-text"></span>
+    </div>
+    
+    <button id="login-btn" class="btn-primary btn-login" disabled>Acessar</button>
+    <div id="loading-indicator" class="loading-indicator" style="display: none;"></div>
+    
+    <div class="alternative-login">
+      <p>ou</p>
+      <button id="qr-scanner-btn" class="btn-secondary">
+        <img src="/assets/icons/scan.svg" alt="Scan"> Ler QR Code
+      </button>
+    </div>
+  </div>
+  <script src="/pages/login/login.component.js"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Crédito - QR Master</title>
+    <link rel="stylesheet" href="convidado.component.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>💰 Meu Crédito</h1>
+            <div class="user-info">
+                <span id="user-phone">📱 Carregando...</span>
+                <button id="logout-btn" class="btn-icon">
+                    <img src="/assets/icons/logout.svg" alt="Sair">
+                </button>
+            </div>
+        </header>
+        
+        <!-- Cartão de Saldo -->
+        <div class="balance-card">
+            <div class="balance-info">
+                <span>Saldo disponível</span>
+                <h2 id="balance">R$ 0,00</h2>
+            </div>
+            <button id="refresh-btn" class="btn-icon">
+                <img src="/assets/icons/refresh.svg" alt="Atualizar">
+            </button>
+        </div>
+        
+        <!-- Seção do QR Code -->
+        <div class="qrcode-section">
+            <div id="qr-code" style="display: flex; justify-content: center; align-items: center; width: 100%; max-width: 300px; margin: 0 auto;">
+                <img src="" width="600" height="600" style="width: 120%; height: 120%;">
+            </div>
+            <p>Apresente este QR Code nas barracas para realizar compras</p>
+        </div>
+        
+        <!-- Refund Section -->
+        <div class="refund-section">
+            <button id="refund-btn" class="btn-refund">💸 Solicitar Extorno</button>
+        </div>
+        
+        <div class="transactions">
+            <h3>📋 Últimas transações</h3>
+            <ul id="transactions-list">
+                
+            </ul>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/js/config.js"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/services/session.js"></script>
+    <script src="/js/services/api.js"></script>
+    <script src="/js/qrcode-generator.js"></script>
+    <script src="/pages/convidado/convidado.component.js"></script>
+</body>
+</html>

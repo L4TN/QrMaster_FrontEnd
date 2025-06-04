@@ -1,0 +1,408 @@
+/* login.component.css */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Body Background - Mobile First */
+body {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    min-height: 100vh;
+    padding: 0; /* Remove padding no mobile */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Container Principal - Mobile First */
+.login-container {
+    /* Mobile: tela cheia */
+    width: 100vw;
+    height: 100vh;
+    margin: 0;
+    padding: 40px 20px;
+    background: rgba(255, 255, 255, 0.98);
+    border-radius: 0; /* Sem bordas no mobile */
+    box-shadow: none; /* Sem sombra no mobile */
+    text-align: center;
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9ff 100%);
+    border: none; /* Sem borda no mobile */
+    position: relative;
+    overflow: hidden;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.login-container::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(
+        45deg,
+        transparent 0%,
+        rgba(99, 102, 241, 0.1) 50%,
+        transparent 100%
+    );
+    animation: gradientRotate 6s ease infinite;
+    z-index: -1;
+}
+
+@keyframes gradientRotate {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Logo - Mobile First */
+.logo {
+    width: 150px; /* Menor no mobile */
+    margin-bottom: 20px;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));
+    transition: all 0.3s ease;
+}
+
+.logo:hover {
+    transform: scale(1.05);
+    filter: drop-shadow(0 6px 12px rgba(0,0,0,0.15));
+}
+
+/* Título */
+h3 {
+    color: #4a5568;
+    margin-bottom: 10px;
+    font-size: 1.8rem;
+    font-weight: 300;
+}
+
+/* Campos de Entrada - Mobile First */
+.input-group {
+    margin-bottom: 25px;
+    text-align: left;
+    width: 100%;
+    max-width: 400px; /* Limita largura máxima */
+}
+
+.input-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #4a5568;
+    font-size: 0.9rem;
+}
+
+.input-hint {
+    display: block;
+    margin-top: 5px;
+    color: #6b7280;
+    font-size: 0.8rem;
+    text-align: left;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 16px 20px;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    font-size: 1.1rem; /* Maior no mobile */
+    transition: all 0.3s ease;
+    background: white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+.input-group input:focus {
+    border-color: #6366f1;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2), 
+                0 4px 12px rgba(0,0,0,0.1);
+    background: white;
+}
+
+/* Mensagem de Erro - Mobile First */
+.error-message {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.1);
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin: 10px 0 20px;
+    border-left: 4px solid #ef4444;
+    text-align: left;
+    font-size: 0.9rem;
+    width: 100%;
+    max-width: 400px; /* Limita largura máxima */
+    box-sizing: border-box;
+    display: none; /* Escondido por padrão */
+    align-items: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+.error-message.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.error-message span {
+    display: block;
+    width: 100%;
+    line-height: 1.4;
+}
+
+/* Botão de Login - Mobile First */
+.btn-login {
+    width: 100%;
+    max-width: 400px; /* Limita largura máxima */
+    padding: 18px; /* Maior no mobile */
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1.1rem; /* Maior no mobile */
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 20px;
+    box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+    position: relative;
+    overflow: hidden;
+    z-index: 1;
+}
+
+.btn-login:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(79, 70, 229, 0.4);
+}
+
+.btn-login::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: -1;
+}
+
+.btn-login:hover::before {
+    opacity: 1;
+}
+
+.btn-login:active {
+    transform: translateY(0);
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+}
+
+.btn-login:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+/* Indicador de Carregamento */
+.loading-indicator {
+    display: none;
+    margin: 20px auto;
+    width: 40px;
+    height: 40px;
+    border: 4px solid rgba(99, 102, 241, 0.2);
+    border-top: 4px solid #6366f1;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+/* Links Alternativos - Mobile First */
+.alternative-login {
+    margin-top: 30px;
+    color: #6b7280;
+    font-size: 0.9rem;
+    position: relative;
+    padding-top: 20px;
+    width: 100%;
+    max-width: 400px; /* Limita largura máxima */
+}
+
+.alternative-login::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #e5e7eb, transparent);
+}
+
+.alternative-login p {
+    margin-bottom: 15px;
+}
+
+.btn-secondary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 14px; /* Maior no mobile */
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    color: #4b5563;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    font-size: 1rem; /* Maior no mobile */
+    cursor: pointer;
+}
+
+.btn-secondary:hover {
+    background: #f9fafb;
+    border-color: #d1d5db;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.btn-secondary img {
+    width: 20px;
+    height: 20px;
+}
+
+/* Bypass de Desenvolvimento */
+.dev-bypass {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px dashed #e5e7eb;
+    text-align: center;
+}
+
+.dev-bypass p {
+    color: #6b7280;
+    margin-bottom: 15px;
+    font-size: 0.9rem;
+}
+
+.btn-dev {
+    display: inline-block;
+    background: #4b5563;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 0.8rem;
+    margin: 0 5px;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.btn-dev:hover {
+    background: #374151;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+/* Animações */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* ===== RESPONSIVIDADE PARA TABLET E DESKTOP ===== */
+@media (min-width: 769px) {
+    body {
+        padding: 20px; /* Adiciona padding no desktop */
+    }
+    
+    .login-container {
+        /* Desktop: modal centralizado */
+        width: 500px;
+        height: auto;
+        margin: 5vh auto;
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(0,0,0,0.05);
+        min-height: auto;
+    }
+    
+    .logo {
+        width: 200px; /* Maior no desktop */
+        margin-bottom: 30px;
+    }
+    
+    h3 {
+        font-size: 2.2rem;
+        margin-bottom: 20px;
+    }
+    
+    .input-group input {
+        font-size: 1rem; /* Tamanho normal no desktop */
+        padding: 16px 20px;
+    }
+    
+    .btn-login {
+        font-size: 1rem; /* Tamanho normal no desktop */
+        padding: 16px;
+    }
+    
+    .btn-secondary {
+        font-size: 0.9rem; /* Tamanho normal no desktop */
+        padding: 12px;
+    }
+}
+
+/* ===== LANDSCAPE MOBILE (TELEFONE DEITADO) ===== */
+@media (max-height: 600px) and (orientation: landscape) {
+    .login-container {
+        padding: 20px;
+        justify-content: flex-start;
+        overflow-y: auto;
+    }
+    
+    .logo {
+        width: 100px;
+        margin-bottom: 15px;
+    }
+    
+    h3 {
+        font-size: 1.5rem;
+        margin-bottom: 15px;
+    }
+    
+    .input-group {
+        margin-bottom: 15px;
+    }
+    
+    .alternative-login {
+        margin-top: 20px;
+    }
+}
+
+/* ===== RESPONSIVIDADE PARA TABLETS PEQUENOS ===== */
+@media (max-width: 768px) {
+    .login-container {
+        width: calc(100vw - 40px);
+        height: auto;
+        min-height: 100vh;
+        margin: 20px;
+        padding: 30px 20px;
+        border-radius: 15px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(0,0,0,0.05);
+    }
+}

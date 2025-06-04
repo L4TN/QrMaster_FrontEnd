@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scanner QR Code - QR Master</title>
+    
+    <link rel="stylesheet" href="scanner.component.css">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js"></script>
+    <script src="/js/config.js"></script>
+    <script src="/js/services/session.js"></script>
+    <script src="/js/services/api.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <h1>🚪 Scanner QR Code</h1>
+                <div class="attendant-info">
+                    <span id="attendant-name">Atendente de Entrada</span>
+                    <button id="logout-btn" class="logout-btn" onclick="logout()">Sair</button>
+                </div>
+            </div>
+        </header>
+
+        <section id="scanner-section" class="scanner-section">
+            <div class="scanner-container">
+                <h2>📱 Escaneie o QR Code</h2>
+                <div id="qr-reader" class="qr-reader"></div>
+                <div id="scanner-status" class="scanner-status">
+                    <p>🎯 Posicione o QR Code na área de leitura</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="operation-section" class="operation-section hidden">
+            <div class="guest-section">
+                <h2>👤 Convidado Identificado</h2>
+                <div id="guest-info" class="guest-info"></div>
+            </div>
+
+            <div class="extorno-section">
+                <button id="new-scan-btn" class="secondary-btn" onclick="resetScanner()">
+                    🔄 Recarregar Scan 
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <script src="/pages/scanner/scanner.component.js"></script>
+    <script src="/pages/scanner/logout-modal.js"></script>
+    <script>
+        $(document).ready(function() {
+            // Currency mask for credit and debit inputs
+            function setupCurrencyMask(inputId) {
+                $(`#${inputId}`).mask('000.000.000.000.000,00', {
+                    reverse: true,
+                    placeholder: "R$ 0,00"
+                });
+            }
+
+            // Dynamically set up masks when inputs are added
+            const observer = new MutationObserver((mutations) => {
+                mutations.forEach((mutation) => {
+                    if (mutation.type === 'childList') {
+                        const creditInput = document.getElementById('credit-amount');
+                        const debitInput = document.getElementById('debit-amount');
+                        
+                        if (creditInput) setupCurrencyMask('credit-amount');
+                        if (debitInput) setupCurrencyMask('debit-amount');
+                    }
+                });
+            });
+
+            observer.observe(document.getElementById('guest-info'), { 
+                childList: true, 
+                subtree: true 
+            });
+        });
+    </script>
+</body>
+</html>
