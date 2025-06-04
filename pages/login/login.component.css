@@ -311,6 +311,39 @@ h3 {
     box-shadow: 0 4px 8px rgba(0,0,0,0.15);
 }
 
+/* Dashboard Section */
+.dashboard-section {
+    margin-top: 30px;
+    text-align: center;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.dashboard-btn {
+    background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+    width: 100%;
+    max-width: 200px;
+}
+
+.dashboard-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+    background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%);
+}
+
+.dashboard-btn:active {
+    transform: translateY(0);
+}
+
 /* Animações */
 @keyframes fadeIn {
     from { opacity: 0; }

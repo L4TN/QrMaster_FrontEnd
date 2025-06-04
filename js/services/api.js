@@ -56,6 +56,16 @@ class ApiService {
         });
         return this._handleResponse(response);
     }
+    
+    static async getDashboard() {
+        const response = await fetch(`${window.CONFIG.API.BASE_URL}/dashboard`, {
+            method: 'GET',
+            headers: {
+                'x-api-key': window.CONFIG.API.API_KEY
+            }
+        });
+        return this._handleResponse(response);
+    }
 
     
     static async _handleResponse(response) {

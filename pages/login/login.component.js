@@ -56,6 +56,11 @@ class LoginComponent {
         this.elements.phoneInput.addEventListener('input', () => this.updateButtonState());
         this.elements.phoneInput.addEventListener('paste', () => setTimeout(() => this.updateButtonState(), 100));
         this.elements.phoneInput.addEventListener('keypress', (e) => this.handleKeyPress(e));
+        
+        const dashboardBtn = document.getElementById('dashboard-btn');
+        if (dashboardBtn) {
+            dashboardBtn.addEventListener('click', () => this.handleDashboard());
+        }
     }
 
     handleQrScanner() {
@@ -76,6 +81,10 @@ class LoginComponent {
         if (e.key === 'Enter' && !this.elements.loginBtn.disabled) {
             this.elements.loginBtn.click();
         }
+    }
+
+    handleDashboard() {
+        window.location.href = '/pages/dashboard-adm/dashboard-adm.component.html';
     }
 
     async handleLogin() {
