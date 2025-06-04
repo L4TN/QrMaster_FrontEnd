@@ -323,6 +323,11 @@ body {
     box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
 }
 
+.btn-danger:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+}
+
 .secondary-btn {
     flex: 1;
     background: #6366f1;
@@ -334,6 +339,100 @@ body {
     font-weight: 500;
     cursor: pointer;
     transition: all 0.3s ease;
+}
+
+/* Refund Modal Styles */
+.refund-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.refund-modal .modal-content {
+    background: white;
+    border-radius: 15px;
+    padding: 30px;
+    max-width: 450px;
+    width: 90%;
+    text-align: left;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.refund-modal h2 {
+    margin-bottom: 20px;
+    color: #dc2626;
+    text-align: center;
+}
+
+.refund-modal .input-group {
+    margin-bottom: 20px;
+}
+
+.refund-modal .input-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.refund-modal .refund-input,
+.refund-modal .refund-reason-select {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background: white;
+}
+
+.refund-modal .refund-input:focus,
+.refund-modal .refund-reason-select:focus {
+    border-color: #dc2626;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+}
+
+.refund-modal .modal-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 25px;
+    gap: 15px;
+}
+
+.refund-modal .btn {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.refund-modal .btn-danger {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    color: white;
+}
+
+.refund-modal .btn-secondary {
+    background: #e2e8f0;
+    color: #4a5568;
+}
+
+.refund-modal .btn-danger:hover {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+}
+
+.refund-modal .btn-secondary:hover {
+    background: #cbd5e0;
 }
 
 .feedback-message {

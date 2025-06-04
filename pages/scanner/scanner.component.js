@@ -294,6 +294,17 @@ class ScannerComponent {
                         <button id="credit-btn" class="credit-btn">Creditar</button>
                     </div>
                 </div>
+                <div class="credit-input-group">
+                    <label for="refund-amount">Processar Extorno</label>
+                    <div class="input-container">
+                        <input 
+                            type="text" 
+                            id="refund-amount" 
+                            placeholder="Valor do extorno"
+                        >
+                        <button id="refund-btn" class="btn-danger">💸 Extorno</button>
+                    </div>
+                </div>
             `;
         } else if (attendantRole === window.CONFIG.ROLES.BOOTH_ATTENDANT) {
             const availableProducts = this.getAvailableProducts();
@@ -330,8 +341,12 @@ class ScannerComponent {
 
         if (attendantRole === window.CONFIG.ROLES.ENTRY_ATTENDANT) {
             const creditBtn = document.getElementById('credit-btn');
+            const refundBtn = document.getElementById('refund-btn');
             if (creditBtn) {
                 creditBtn.addEventListener('click', () => this.handleCreditBalance());
+            }
+            if (refundBtn) {
+                refundBtn.addEventListener('click', () => this.handleRefundBalance());
             }
         } else if (attendantRole === window.CONFIG.ROLES.BOOTH_ATTENDANT) {
             const debitBtn = document.getElementById('debit-btn');
@@ -588,7 +603,7 @@ class ScannerComponent {
         let actualCallback = null;
         
         if (typeof productNameOrCallback === 'function') {
-            // Credit operation: (type, amount, callback)
+            // Credit/Refund operation: (type, amount, callback)
             actualCallback = productNameOrCallback;
         } else {
             // Debit operation: (type, amount, productName, callback)
@@ -598,10 +613,15 @@ class ScannerComponent {
 
         const productInfo = productName ? `<p><strong>Produto:</strong> ${productName}</p>` : '';
         
+        let title = 'Confirmar operação?';
+        if (type === 'credit') title = 'Confirmar operação de Crédito?';
+        else if (type === 'debit') title = 'Confirmar operação de Débito?';
+        else if (type === 'refund') title = 'Confirmar operação de Extorno?';
+        
         const modalHtml = `
             <div id="confirmation-modal" class="modal confirmation-modal">
                 <div class="modal-content">
-                    <h2>${type === 'credit' ? 'Confirmar operação de Crédito?' : 'Confirmar operação de Débito?'}</h2>
+                    <h2>${title}</h2>
                     <p><strong>Valor:</strong> R$ ${amount.toFixed(2)}</p>
                     ${productInfo}
                     <div class="modal-buttons">
@@ -632,6 +652,153 @@ class ScannerComponent {
         modal.addEventListener('click', (e) => {
             if (e.target === modal) modal.remove();
         });
+    }
+
+    showRefundModal() {
+        const existingModal = document.getElementById('refund-modal');
+        if (existingModal) {
+            existingModal.remove();
+        }
+
+        const modalHtml = `
+            <div id="refund-modal" class="modal refund-modal">
+                <div class="modal-content">
+                    <h2>💸 Processar Extorno</h2>
+                    <p><strong>Telefone do Convidado:</strong> ${this.formatPhone(this.state.currentGuestData.telefone)}</p>
+                    <p><strong>Saldo Atual:</strong> R$ ${this.state.currentGuestData.saldo.toFixed(2)}</p>
+                    
+                    <div class="input-group">
+                        <label for="refund-amount-modal">Valor do Extorno</label>
+                        <input 
+                            type="text" 
+                            id="refund-amount-modal" 
+                            placeholder="R$ 0,00"
+                            class="refund-input"
+                        >
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="refund-reason">Motivo do Extorno</label>
+                        <select id="refund-reason" class="refund-reason-select">
+                            <option value="Comida fria ou estragada">Comida fria ou estragada</option>
+                            <option value="Produto não disponível">Produto não disponível</option>
+                            <option value="Erro no pedido">Erro no pedido</option>
+                            <option value="Brincadeira não funcionou">Brincadeira não funcionou</option>
+                            <option value="Fila muito longa">Fila muito longa</option>
+                            <option value="Cobrança duplicada">Cobrança duplicada</option>
+                            <option value="Desistência da compra">Desistência da compra</option>
+                            <option value="Solicitação do cliente">Solicitação do cliente</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    
+                    <div class="modal-buttons">
+                        <button id="confirm-refund" class="btn btn-danger">Processar Extorno</button>
+                        <button id="cancel-refund" class="btn btn-secondary">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const modalContainer = document.createElement('div');
+        modalContainer.innerHTML = modalHtml;
+        document.body.appendChild(modalContainer.firstElementChild);
+
+        const modal = document.getElementById('refund-modal');
+        const confirmBtn = document.getElementById('confirm-refund');
+        const cancelBtn = document.getElementById('cancel-refund');
+        const refundAmountInput = document.getElementById('refund-amount-modal');
+
+        confirmBtn.addEventListener('click', () => this.processRefundFromModal());
+        cancelBtn.addEventListener('click', () => modal.remove());
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.remove();
+        });
+
+        // Focus on amount input
+        refundAmountInput.focus();
+    }
+
+    async handleRefundBalance() {
+        const refundAmountInput = document.getElementById('refund-amount');
+        if (!refundAmountInput) {
+            this.showMessage('Campo de valor não encontrado', 'error');
+            return;
+        }
+
+        const refundAmount = this.parseMoneyInput(refundAmountInput.value);
+
+        if (isNaN(refundAmount) || refundAmount <= 0) {
+            this.showMessage('Valor de extorno inválido', 'error');
+            return;
+        }
+
+        if (refundAmount > this.state.currentGuestData.saldo) {
+            this.showMessage('Valor de extorno maior que o saldo disponível', 'error');
+            return;
+        }
+
+        // Show detailed refund modal
+        this.showRefundModal();
+    }
+
+    async processRefundFromModal() {
+        const refundAmountInput = document.getElementById('refund-amount-modal');
+        const refundReasonSelect = document.getElementById('refund-reason');
+        const modal = document.getElementById('refund-modal');
+
+        if (!refundAmountInput || !refundReasonSelect) {
+            this.showMessage('Campos obrigatórios não encontrados', 'error');
+            return;
+        }
+
+        const refundAmount = this.parseMoneyInput(refundAmountInput.value);
+        const refundReason = refundReasonSelect.value;
+
+        if (isNaN(refundAmount) || refundAmount <= 0) {
+            this.showMessage('Valor de extorno inválido', 'error');
+            return;
+        }
+
+        if (!refundReason) {
+            this.showMessage('Motivo do extorno é obrigatório', 'error');
+            return;
+        }
+
+        if (refundAmount > this.state.currentGuestData.saldo) {
+            this.showMessage('Valor de extorno maior que o saldo disponível', 'error');
+            return;
+        }
+
+        try {
+            modal.remove();
+            this.showLoadingState();
+            
+            const result = await window.ApiService.refundBalance(
+                this.state.currentGuestData.telefone,
+                refundAmount,
+                this.state.attendant.atendente_id || this.state.attendant.Id,
+                refundReason
+            );
+
+            this.showMessage('Extorno processado com sucesso', 'success');
+            
+            // Refresh guest data to show updated balance
+            await this.processGuestData(this.state.currentGuestData.telefone);
+            
+            // Clear refund input
+            const refundInput = document.getElementById('refund-amount');
+            if (refundInput) {
+                refundInput.value = '';
+            }
+
+        } catch (error) {
+            console.error('Erro ao processar extorno:', error);
+            this.showMessage(error.message || 'Erro ao processar extorno', 'error');
+        } finally {
+            this.hideLoadingState();
+        }
     }
 
 }

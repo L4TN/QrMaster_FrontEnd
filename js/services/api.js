@@ -47,14 +47,16 @@ class ApiService {
                 'x-api-key': window.CONFIG.API.API_KEY
             },
             body: JSON.stringify({
-                telefone,
+                telefone: parseInt(telefone, 10),  // <- conversão aqui
                 valor,
                 atendente_id,
-                motivo
+                motivo,
+                tipo_operacao: 'estorno'
             })
         });
         return this._handleResponse(response);
     }
+
     
     static async _handleResponse(response) {
         if (!response.ok) {

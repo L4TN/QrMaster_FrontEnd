@@ -262,22 +262,6 @@ document.addEventListener('DOMContentLoaded', () => {
         logoutBtn.addEventListener('click', window.logout);
     }
 
-    // Attach refund event to button
-    const refundBtn = document.getElementById('refund-btn');
-    if (refundBtn) {
-        refundBtn.addEventListener('click', () => showRefundModal());
-    }
-
-    // Refund functionality
-    function parseMoneyInput(value) {
-        if (!value) return 0;
-        return parseFloat(
-            value
-                .replace('R$', '')
-                .replace(/\./g, '')
-                .replace(',', '.')
-        );
-    }
 
     function showMessage(text, type = 'info') {
         const messageDiv = document.createElement('div');
@@ -367,58 +351,6 @@ document.addEventListener('DOMContentLoaded', () => {
         refundAmountInput.focus();
     }
 
-    async function processRefund() {
-        const refundAmountInput = document.getElementById('refund-amount');
-        const refundReasonSelect = document.getElementById('refund-reason');
-        const modal = document.getElementById('refund-modal');
-
-        if (!refundAmountInput || !refundReasonSelect) {
-            showMessage('Campos obrigatórios não encontrados', 'error');
-            return;
-        }
-
-        const refundAmount = parseMoneyInput(refundAmountInput.value);
-        const refundReason = refundReasonSelect.value;
-
-        if (isNaN(refundAmount) || refundAmount <= 0) {
-            showMessage('Valor de extorno inválido', 'error');
-            return;
-        }
-
-        if (!refundReason) {
-            showMessage('Motivo do extorno é obrigatório', 'error');
-            return;
-        }
-
-        try {
-            modal.remove();
-            
-            const result = await window.ApiService.refundBalance(
-                guestData.telefone,
-                refundAmount,
-                'GUEST_REQUEST', // Guest-initiated refund
-                refundReason
-            );
-
-            showMessage('Solicitação de extorno enviada com sucesso', 'success');
-            
-            // Refresh guest data to show updated balance
-            const updatedUserData = await window.ApiService.getUserByPhone(guestData.telefone);
-            if (updatedUserData) {
-                window.SessionService.setUser(updatedUserData);
-                const balanceElement = document.getElementById('balance');
-                balanceElement.textContent = window.formatCurrency(updatedUserData.saldo || 0);
-                
-                // Update guestData reference and reload transaction history
-                Object.assign(guestData, updatedUserData);
-                loadTransactionHistory();
-            }
-
-        } catch (error) {
-            console.error('Erro ao processar extorno:', error);
-            showMessage(error.message || 'Erro ao processar extorno', 'error');
-        }
-    }
 
     // Load transaction history
     function loadTransactionHistory() {
