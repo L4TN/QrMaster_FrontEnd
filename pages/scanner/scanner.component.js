@@ -194,7 +194,28 @@ class ScannerComponent {
             
             // Check if it's a GUID or phone number
             if (this.isValidGuid(decodedText)) {
-                await this.processGuidData(decodedText);
+                // Check if GUID already exists in the system
+                try {
+                    debugger
+
+                    const existingGuidData = await window.ApiService.getUserByPhone(null, decodedText);
+                    
+                    if (existingGuidData && existingGuidData.encontrado) {
+                        // GUID already exists, process directly with the linked phone
+                        this.state.currentGuestData = existingGuidData;
+                        this.state.currentGuestId = existingGuidData.telefone;
+                        this.toggleSections();
+                        this.displayGuestInfo(existingGuidData);
+                        this.showMessage('Cartão físico encontrado!', 'success');
+                    } else {
+                        // GUID doesn't exist, ask for phone to link
+                        await this.processGuidData(decodedText);
+                    }
+                } catch (error) {
+                    console.error('Error checking existing GUID:', error);
+                    // If there's an error checking, proceed with normal GUID flow
+                    await this.processGuidData(decodedText);
+                }
             } else if (this.isValidPhone(decodedText)) {
                 this.state.currentGuestId = `${decodedText}-${generateUUID()}`;
                 await this.processGuestData(decodedText);
@@ -208,6 +229,10 @@ class ScannerComponent {
             this.restartScanner();
         }
     }
+
+
+
+
 
     handleScanError(error) {
         console.warn('Scanner error:', error);
