@@ -1,6 +1,12 @@
 class ApiService {
-    static async getUserByPhone(phone) {
-        const response = await fetch(`${window.CONFIG.API.BASE_URL}${window.CONFIG.API.ENDPOINTS.USER}?telefone=${phone}`, {
+    static async getUserByPhone(phone, guid = null) {
+        debugger
+        let url = `${window.CONFIG.API.BASE_URL}${window.CONFIG.API.ENDPOINTS.USER}?telefone=${phone}`;
+        if (guid) {
+            url += `&guid=${guid}`;
+        }
+        
+        const response = await fetch(url, {
             method: 'GET', // Explicitly set method
             headers: {
                 'x-api-key': window.CONFIG.API.API_KEY
@@ -59,6 +65,29 @@ class ApiService {
     
     static async getDashboard() {
         const response = await fetch(`${window.CONFIG.API.BASE_URL}/dashboard`, {
+            method: 'GET',
+            headers: {
+                'x-api-key': window.CONFIG.API.API_KEY
+            }
+        });
+        return this._handleResponse(response);
+    }
+    
+    static async createBatchQrCodes(guuids) {
+        const response = await fetch(`${window.CONFIG.API.BASE_URL}/qrbatch`, {
+            method: 'POST',
+            headers: {
+                'x-api-key': window.CONFIG.API.API_KEY
+            },
+            body: JSON.stringify({
+                guuids: guuids
+            })
+        });
+        return this._handleResponse(response);
+    }
+    
+    static async getQrCodeByGuid(guid) {
+        const response = await fetch(`${window.CONFIG.API.BASE_URL}/qrcode?guid=${guid}`, {
             method: 'GET',
             headers: {
                 'x-api-key': window.CONFIG.API.API_KEY

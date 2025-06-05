@@ -25,7 +25,16 @@ class DashboardComponent {
             const response = await window.ApiService.getDashboard();
             
             if (response.success && response.transacoes) {
-                this.transactionData = response.transacoes;
+                // Filter out incomplete transactions
+                this.transactionData = response.transacoes.filter(transaction => {
+                    return transaction.Dt_Transacao && 
+                           transaction.Valor_Transacao !== undefined && 
+                           transaction.Telefone && 
+                           transaction.Telefone > 0 &&
+                           transaction.Guuid &&
+                           transaction.Guuid.length > 10; // Valid GUID should be longer than 10 chars
+                });
+                
                 this.updateSummaryCards();
                 this.createCharts();
                 this.populateTransactionsTable();
@@ -63,11 +72,11 @@ class DashboardComponent {
         
         const credits = this.transactionData.filter(t => t.Tipo_Operacao === 'credito');
         const debits = this.transactionData.filter(t => t.Tipo_Operacao === 'debito');
-        const refunds = this.transactionData.filter(t => t.Tipo_Operacao === 'estorno');
+        const refunds = this.transactionData.filter(t => t.Tipo_Operacao === 'estorno' || (!t.Tipo_Operacao && t.Motivo));
         
-        const totalCredits = credits.reduce((sum, t) => sum + t.Valor_Transacao, 0);
-        const totalDebits = debits.reduce((sum, t) => sum + t.Valor_Transacao, 0);
-        const totalRefunds = refunds.reduce((sum, t) => sum + t.Valor_Transacao, 0);
+        const totalCredits = credits.reduce((sum, t) => sum + (t.Valor_Transacao || 0), 0);
+        const totalDebits = debits.reduce((sum, t) => sum + (t.Valor_Transacao || 0), 0);
+        const totalRefunds = refunds.reduce((sum, t) => sum + (t.Valor_Transacao || 0), 0);
         
         const totalVolume = totalCredits + totalDebits + totalRefunds;
 
@@ -89,8 +98,14 @@ class DashboardComponent {
         const ctx = document.getElementById('transactionTypeChart').getContext('2d');
         
         const typeData = this.transactionData.reduce((acc, transaction) => {
-            const type = transaction.Tipo_Operacao;
-            acc[type] = (acc[type] || 0) + transaction.Valor_Transacao;
+            let type = transaction.Tipo_Operacao;
+            // Handle transactions without Tipo_Operacao but with Motivo (these are estornos)
+            if (!type && transaction.Motivo) {
+                type = 'estorno';
+            }
+            if (type) {
+                acc[type] = (acc[type] || 0) + (transaction.Valor_Transacao || 0);
+            }
             return acc;
         }, {});
 
@@ -177,7 +192,11 @@ class DashboardComponent {
     createRefundReasonsChart() {
         const ctx = document.getElementById('refundReasonsChart').getContext('2d');
         
-        const refunds = this.transactionData.filter(t => t.Tipo_Operacao === 'estorno');
+        // Include both transactions with Tipo_Operacao === 'estorno' and those without Tipo_Operacao but with Motivo
+        const refunds = this.transactionData.filter(t => 
+            t.Tipo_Operacao === 'estorno' || (!t.Tipo_Operacao && t.Motivo)
+        );
+        
         const reasonData = refunds.reduce((acc, transaction) => {
             const reason = transaction.Motivo || 'Não informado';
             acc[reason] = (acc[reason] || 0) + 1;
@@ -279,15 +298,21 @@ class DashboardComponent {
             const date = new Date(transaction.Dt_Transacao);
             const formattedDate = date.toLocaleDateString('pt-BR') + ' ' + date.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
             
-            const typeClass = transaction.Tipo_Operacao;
-            const valueClass = transaction.Tipo_Operacao === 'credito' ? 'positive' : 'negative';
-            const valuePrefix = transaction.Tipo_Operacao === 'credito' ? '+' : '-';
+            // Handle transactions without Tipo_Operacao but with Motivo (these are estornos)
+            let operationType = transaction.Tipo_Operacao;
+            if (!operationType && transaction.Motivo) {
+                operationType = 'estorno';
+            }
+            
+            const typeClass = operationType || '';
+            const valueClass = operationType === 'credito' ? 'positive' : 'negative';
+            const valuePrefix = operationType === 'credito' ? '+' : '-';
             
             row.innerHTML = `
                 <td>${formattedDate}</td>
-                <td>${this.formatPhone(transaction.Telefone)}</td>
-                <td><span class="transaction-type ${typeClass}">${this.capitalizeFirst(transaction.Tipo_Operacao)}</span></td>
-                <td class="transaction-value ${valueClass}">${valuePrefix}${this.formatCurrency(transaction.Valor_Transacao)}</td>
+                <td>${this.formatPhone(transaction.Telefone || '')}</td>
+                <td><span class="transaction-type ${typeClass}">${this.capitalizeFirst(operationType)}</span></td>
+                <td class="transaction-value ${valueClass}">${valuePrefix}${this.formatCurrency(transaction.Valor_Transacao || 0)}</td>
                 <td>${transaction.Motivo || '-'}</td>
                 <td>${transaction.Atendente_Id || '-'}</td>
             `;
@@ -304,6 +329,7 @@ class DashboardComponent {
     }
 
     formatPhone(phone) {
+        if (!phone) return '';
         const phoneStr = phone.toString();
         if (phoneStr.length === 11) {
             return `(${phoneStr.slice(0, 2)}) ${phoneStr.slice(2, 7)}-${phoneStr.slice(7)}`;
@@ -312,6 +338,9 @@ class DashboardComponent {
     }
 
     capitalizeFirst(str) {
+        if (!str || typeof str !== 'string') {
+            return str || '';
+        }
         return str.charAt(0).toUpperCase() + str.slice(1);
     }
 }

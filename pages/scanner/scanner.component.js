@@ -192,14 +192,16 @@ class ScannerComponent {
         try {
             await this.state.html5QrCode.stop();
             
-            if (!this.isValidPhone(decodedText)) {
-                this.showMessage('Invalid phone number', 'error');
+            // Check if it's a GUID or phone number
+            if (this.isValidGuid(decodedText)) {
+                await this.processGuidData(decodedText);
+            } else if (this.isValidPhone(decodedText)) {
+                this.state.currentGuestId = `${decodedText}-${generateUUID()}`;
+                await this.processGuestData(decodedText);
+            } else {
+                this.showMessage('QR Code inválido. Deve conter um número de telefone válido ou GUID de cartão.', 'error');
                 this.restartScanner();
-                return;
             }
-
-            this.state.currentGuestId = `${decodedText}-${generateUUID()}`;
-            await this.processGuestData(decodedText);
         } catch (error) {
             console.error('Scan processing error:', error);
             this.showMessage('Error processing QR Code', 'error');
@@ -214,6 +216,11 @@ class ScannerComponent {
     isValidPhone(phone) {
         const phoneRegex = /^[1-9]{2}[9]?[0-9]{8}$/;
         return phoneRegex.test(phone);
+    }
+
+    isValidGuid(text) {
+        const guidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        return guidRegex.test(text);
     }
 
     parseMoneyInput(value) {
@@ -232,10 +239,10 @@ class ScannerComponent {
         return match ? `(${match[1]}) ${match[2]}-${match[3]}` : phone;
     }
 
-    async processGuestData(phone) {
+    async processGuestData(phone, guid = null) {
         try {
             this.toggleSections();
-            const guestData = await this.fetchGuestData(phone);
+            const guestData = await this.fetchGuestData(phone, guid);
             
             if (!guestData || !guestData.telefone) {
                 this.showMessage('Guest not found', 'error');
@@ -252,9 +259,26 @@ class ScannerComponent {
         }
     }
 
-    async fetchGuestData(phone) {
+    async processGuidData(guid) {
         try {
-            const userData = await window.ApiService.getUserByPhone(phone);
+            this.toggleSections();
+            this.showLoadingState();
+            
+            // Always ask for phone number when GUID is scanned
+            this.showPhoneInputModal(guid);
+            
+        } catch (error) {
+            console.error('Error processing GUID data:', error);
+            this.showMessage('Erro ao processar cartão físico. Tente novamente.', 'error');
+            this.restartScanner();
+        } finally {
+            this.hideLoadingState();
+        }
+    }
+
+    async fetchGuestData(phone, guid = null) {
+        try {
+            const userData = await window.ApiService.getUserByPhone(phone, guid);
             
             if (!userData) {
                 this.showMessage('User not registered', 'error');
@@ -369,6 +393,146 @@ class ScannerComponent {
         const loadingIndicator = document.getElementById('loading-indicator');
         if (loadingIndicator) {
             loadingIndicator.remove();
+        }
+    }
+
+    showPhoneInputModal(guid) {
+        const modalHtml = `
+            <div id="phone-modal" class="modal" style="
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.5);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+            ">
+                <div class="modal-content" style="
+                    background: white;
+                    border-radius: 15px;
+                    padding: 30px;
+                    max-width: 400px;
+                    width: 90%;
+                    text-align: center;
+                    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+                ">
+                    <h2 style="margin-bottom: 20px; color: #2d3748;">🎫 Cartão Físico Detectado</h2>
+                    <p style="margin-bottom: 20px; color: #6b7280;">Digite o telefone que será vinculado a este cartão:</p>
+                    
+                    <div class="input-group" style="margin-bottom: 20px; text-align: left;">
+                        <label for="modal-phone-input" style="display: block; margin-bottom: 8px; font-weight: 600; color: #4a5568;">Telefone do Convidado:</label>
+                        <input type="tel" id="modal-phone-input" 
+                               placeholder="(11) 99999-9999" 
+                               maxlength="15"
+                               style="
+                                   width: 100%;
+                                   padding: 12px 15px;
+                                   border: 2px solid #e2e8f0;
+                                   border-radius: 8px;
+                                   font-size: 1rem;
+                                   box-sizing: border-box;
+                               ">
+                    </div>
+                    
+                    <div class="modal-buttons" style="display: flex; gap: 10px;">
+                        <button id="confirm-phone" class="btn-primary" style="
+                            flex: 1;
+                            padding: 12px;
+                            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+                            color: white;
+                            border: none;
+                            border-radius: 8px;
+                            font-weight: 600;
+                            cursor: pointer;
+                        ">Vincular Cartão</button>
+                        <button id="cancel-phone" class="btn-secondary" style="
+                            flex: 1;
+                            padding: 12px;
+                            background: #e2e8f0;
+                            color: #4a5568;
+                            border: none;
+                            border-radius: 8px;
+                            font-weight: 600;
+                            cursor: pointer;
+                        ">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+        const modal = document.getElementById('phone-modal');
+        const phoneInput = document.getElementById('modal-phone-input');
+        const confirmBtn = document.getElementById('confirm-phone');
+        const cancelBtn = document.getElementById('cancel-phone');
+
+        // Setup phone mask
+        if (typeof $ !== 'undefined') {
+            $('#modal-phone-input').mask('(00) 90000-0000', {
+                placeholder: '(11) 99999-9999'
+            });
+        }
+
+        // Focus on input
+        phoneInput.focus();
+
+        // Event listeners
+        confirmBtn.addEventListener('click', () => this.handlePhoneConfirmation(guid, phoneInput.value, modal));
+        cancelBtn.addEventListener('click', () => {
+            modal.remove();
+            this.restartScanner();
+        });
+
+        // Enter key support
+        phoneInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                confirmBtn.click();
+            }
+        });
+
+        // Close on outside click
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.remove();
+                this.restartScanner();
+            }
+        });
+    }
+
+    async handlePhoneConfirmation(guid, phoneValue, modal) {
+        const phone = phoneValue.replace(/\D/g, '');
+        
+        if (!this.isValidPhone(phone)) {
+            this.showMessage('Número de telefone inválido', 'error');
+            return;
+        }
+
+        try {
+            modal.remove();
+            this.showLoadingState();
+            
+            // Call getUserByPhone with both phone and guid to link them
+            const userData = await window.ApiService.getUserByPhone(phone, guid);
+            
+            if (userData) {
+                this.state.currentGuestData = userData;
+                this.state.currentGuestId = userData.telefone;
+                this.displayGuestInfo(userData);
+                this.showMessage('Cartão físico vinculado com sucesso!', 'success');
+            } else {
+                this.showMessage('Erro ao vincular cartão físico ao telefone', 'error');
+                this.restartScanner();
+            }
+        } catch (error) {
+            console.error('Error linking phone with GUID:', error);
+            this.showMessage('Erro ao vincular cartão físico. Tente novamente.', 'error');
+            this.restartScanner();
+        } finally {
+            this.hideLoadingState();
         }
     }
 

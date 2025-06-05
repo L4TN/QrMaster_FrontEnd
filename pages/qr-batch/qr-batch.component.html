@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geração de QR Codes em Lote - Quermesse</title>
+    <link rel="stylesheet" href="qr-batch.component.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="/js/config.js"></script>
+    <script src="/js/services/session.js"></script>
+    <script src="/js/services/api.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <button id="back-btn" class="btn-back">← Voltar</button>
+            <h1>Geração de QR Codes em Lote</h1>
+            <div class="header-actions">
+                <button id="generate-btn" class="btn-primary">🎫 Gerar 8 QR Codes</button>
+                <button id="download-pdf-btn" class="btn-secondary" disabled>📄 Download PDF</button>
+            </div>
+        </header>
+
+        <div class="content">
+            <div class="info-panel">
+                <h3>ℹ️ Informações</h3>
+                <ul>
+                    <li>Cada QR Code contém um GUID único para identificação</li>
+                    <li>Os cartões físicos podem ser escaneados na tela de login</li>
+                    <li>Layout otimizado para impressão em folha A4</li>
+                    <li>8 QR Codes por página para facilitar o corte</li>
+                </ul>
+            </div>
+
+            <div id="loading-indicator" class="loading-indicator" style="display: none;">
+                <div class="spinner"></div>
+                <p>Gerando QR Codes...</p>
+            </div>
+
+            <div id="qr-grid" class="qr-grid" style="display: none;">
+                <!-- QR Codes will be generated here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="qr-batch.component.js"></script>
+</body>
+</html>
