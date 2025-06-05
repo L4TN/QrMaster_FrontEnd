@@ -143,20 +143,28 @@ class QrBatchComponent {
             // A4 dimensions: 210mm x 297mm
             const pageWidth = 210;
             const pageHeight = 297;
-            const margin = 20;
+            
+            // Responsive margins and sizing
+            const isMobile = window.innerWidth <= 768;
+            const margin = isMobile ? 8 : 12;
             const cardWidth = (pageWidth - margin * 3) / 2; // 2 columns
-            const cardHeight = (pageHeight - margin * 3) / 4; // 4 rows
+            const cardHeight = isMobile ? 60 : 55; // Slightly taller on mobile for better text fit
+            const qrSize = isMobile ? 30 : 35; // Smaller QR on mobile
             
             // Add title
-            pdf.setFontSize(16);
+            pdf.setFontSize(isMobile ? 14 : 16);
             pdf.setFont(undefined, 'bold');
             pdf.text('QR Codes - Cartões Quermesse', pageWidth / 2, 15, { align: 'center' });
             
             // Add generation date
-            pdf.setFontSize(10);
+            pdf.setFontSize(isMobile ? 8 : 10);
             pdf.setFont(undefined, 'normal');
             const date = new Date().toLocaleDateString('pt-BR');
             pdf.text(`Gerado em: ${date}`, pageWidth / 2, 22, { align: 'center' });
+
+            // Calculate starting Y position to ensure all cards fit
+            const totalHeight = 4 * (cardHeight + 3); // 4 rows
+            const startY = Math.max(30, (pageHeight - totalHeight - 30) / 2 + 30);
 
             // Add QR codes (2x4 grid)
             for (let i = 0; i < this.qrCodes.length; i++) {
@@ -165,7 +173,13 @@ class QrBatchComponent {
                 const col = i % 2;
                 
                 const x = margin + col * (cardWidth + margin);
-                const y = margin + 15 + row * (cardHeight + margin);
+                const y = startY + row * (cardHeight + 3);
+                
+                // Ensure we don't exceed page boundaries
+                if (y + cardHeight > pageHeight - margin) {
+                    console.warn(`Card ${i + 1} would exceed page boundaries, adjusting...`);
+                    break;
+                }
                 
                 // Draw card border
                 pdf.setDrawColor(200, 200, 200);
@@ -173,14 +187,13 @@ class QrBatchComponent {
                 pdf.rect(x, y, cardWidth, cardHeight);
                 
                 // Add card number
-                pdf.setFontSize(12);
+                pdf.setFontSize(isMobile ? 10 : 12);
                 pdf.setFont(undefined, 'bold');
-                pdf.text(`#${qrData.number}`, x + cardWidth - 10, y + 8, { align: 'right' });
+                pdf.text(`#${qrData.number}`, x + cardWidth - 8, y + 6, { align: 'right' });
                 
-                // Add QR code image
-                const qrSize = 40;
+                // Add QR code image - centered horizontally
                 const qrX = x + (cardWidth - qrSize) / 2;
-                const qrY = y + 15;
+                const qrY = y + 8;
                 
                 try {
                     pdf.addImage(qrData.qrDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
@@ -188,28 +201,55 @@ class QrBatchComponent {
                     console.warn('Could not add QR image to PDF:', imgError);
                     // Draw placeholder rectangle
                     pdf.rect(qrX, qrY, qrSize, qrSize);
+                    pdf.setFontSize(6);
                     pdf.text('QR Code', qrX + qrSize/2, qrY + qrSize/2, { align: 'center' });
                 }
                 
                 // Add title
-                pdf.setFontSize(10);
+                pdf.setFontSize(isMobile ? 7 : 8);
                 pdf.setFont(undefined, 'bold');
-                pdf.text(`Cartão Quermesse #${qrData.number}`, x + cardWidth/2, qrY + qrSize + 8, { align: 'center' });
+                const titleY = qrY + qrSize + 4;
+                pdf.text(`Cartão Quermesse #${qrData.number}`, x + cardWidth/2, titleY, { align: 'center' });
                 
                 // Add GUID (split into multiple lines if needed)
-                pdf.setFontSize(8);
+                pdf.setFontSize(isMobile ? 5 : 6);
                 pdf.setFont(undefined, 'normal');
-                const guidLines = this.splitTextToFit(qrData.guid, cardWidth - 10, pdf);
-                let guidY = qrY + qrSize + 15;
-                guidLines.forEach(line => {
-                    pdf.text(line, x + cardWidth/2, guidY, { align: 'center' });
-                    guidY += 4;
+                const availableWidth = cardWidth - 4; // Leave some padding
+                const guidLines = this.splitTextToFit(qrData.guid, availableWidth, pdf);
+                let guidY = titleY + 3;
+                
+                guidLines.forEach((line, lineIndex) => {
+                    // Ensure we don't exceed card boundaries
+                    if (guidY + 2 <= y + cardHeight - 2) {
+                        pdf.text(line, x + cardWidth/2, guidY, { align: 'center' });
+                        guidY += 2.2;
+                    }
                 });
             }
 
-            // Save PDF
+            // Save PDF with mobile-friendly options
             const filename = `qr-codes-quermesse-${new Date().toISOString().split('T')[0]}.pdf`;
-            pdf.save(filename);
+            
+            if (isMobile) {
+                // On mobile, try to open in new tab first, then fallback to download
+                try {
+                    const pdfBlob = pdf.output('blob');
+                    const url = URL.createObjectURL(pdfBlob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = filename;
+                    link.target = '_blank';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                } catch (mobileError) {
+                    console.warn('Mobile download fallback:', mobileError);
+                    pdf.save(filename);
+                }
+            } else {
+                pdf.save(filename);
+            }
             
             this.showMessage('PDF baixado com sucesso!', 'success');
 
@@ -224,28 +264,55 @@ class QrBatchComponent {
     }
 
     splitTextToFit(text, maxWidth, pdf) {
-        const words = text.split('-');
+        // For GUIDs, split more intelligently
+        const guidParts = text.split('-');
         const lines = [];
         let currentLine = '';
         
-        for (let i = 0; i < words.length; i++) {
-            const word = words[i] + (i < words.length - 1 ? '-' : '');
-            const testLine = currentLine + word;
+        for (let i = 0; i < guidParts.length; i++) {
+            const part = guidParts[i];
+            const separator = i < guidParts.length - 1 ? '-' : '';
+            const testLine = currentLine + part + separator;
             const textWidth = pdf.getTextWidth(testLine);
             
             if (textWidth > maxWidth && currentLine !== '') {
-                lines.push(currentLine.trim());
-                currentLine = word;
+                // Remove trailing dash if present
+                lines.push(currentLine.replace(/-$/, ''));
+                currentLine = part + separator;
             } else {
                 currentLine = testLine;
             }
         }
         
         if (currentLine.trim() !== '') {
-            lines.push(currentLine.trim());
+            // Remove trailing dash if present
+            lines.push(currentLine.replace(/-$/, ''));
         }
         
-        return lines;
+        // If we still have lines that are too long, split them character by character
+        const finalLines = [];
+        lines.forEach(line => {
+            if (pdf.getTextWidth(line) <= maxWidth) {
+                finalLines.push(line);
+            } else {
+                // Split long lines character by character
+                let tempLine = '';
+                for (let char of line) {
+                    const testChar = tempLine + char;
+                    if (pdf.getTextWidth(testChar) > maxWidth && tempLine !== '') {
+                        finalLines.push(tempLine);
+                        tempLine = char;
+                    } else {
+                        tempLine = testChar;
+                    }
+                }
+                if (tempLine !== '') {
+                    finalLines.push(tempLine);
+                }
+            }
+        });
+        
+        return finalLines;
     }
 
     showMessage(text, type = 'info') {
