@@ -67,7 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     
                     // Update transaction history only if it changed
                     if (hasTransactionHistoryChanged(guestData.historico, updatedUserData.historico)) {
-                        loadTransactionHistory();
+                        loadTransactionHistory(updatedUserData.historico);
                     }
                     
                     // Update guestData reference
@@ -353,13 +353,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // Load transaction history
-    function loadTransactionHistory() {
+    function loadTransactionHistory(historyData = null) {
         const transactionsList = document.getElementById('transactions-list');
+        const history = historyData || guestData.historico;
         
-        if (guestData.historico && guestData.historico.length > 0) {
+        if (history && history.length > 0) {
             transactionsList.innerHTML = ''; // Clear existing content
             
-            guestData.historico.forEach(transaction => {
+            history.forEach(transaction => {
                 const li = document.createElement('li');
                 li.className = 'transaction-item';
                 
