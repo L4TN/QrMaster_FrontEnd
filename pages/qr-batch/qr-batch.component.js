@@ -6,12 +6,18 @@ class QrBatchComponent {
 
     init() {
         this.setupEventListeners();
+        this.updateQRSizeDisplay();
+        this.updateStatusDisplay();
     }
 
     setupEventListeners() {
         const backBtn = document.getElementById('back-btn');
         const generateBtn = document.getElementById('generate-btn');
         const downloadBtn = document.getElementById('download-pdf-btn');
+        const previewBtn = document.getElementById('preview-btn');
+        const qrSizeSlider = document.getElementById('qrSize');
+        const positionMode = document.getElementById('positionMode');
+        const fillMode = document.getElementById('fillMode');
 
         if (backBtn) {
             backBtn.addEventListener('click', () => {
@@ -26,6 +32,137 @@ class QrBatchComponent {
         if (downloadBtn) {
             downloadBtn.addEventListener('click', () => this.downloadPdf());
         }
+
+        if (previewBtn) {
+            previewBtn.addEventListener('click', () => this.previewPositioning());
+        }
+
+        if (qrSizeSlider) {
+            qrSizeSlider.addEventListener('input', () => this.updateQRSizeDisplay());
+        }
+
+        if (positionMode) {
+            positionMode.addEventListener('change', () => this.togglePositionMode());
+        }
+
+        if (fillMode) {
+            fillMode.addEventListener('change', () => this.updateStatusDisplay());
+        }
+    }
+
+    updateQRSizeDisplay() {
+        const size = document.getElementById('qrSize').value;
+        document.getElementById('qrSizeValue').textContent = size + 'px';
+    }
+
+    updateStatusDisplay() {
+        const fillMode = document.getElementById('fillMode').value;
+        const positionMode = document.getElementById('positionMode').value;
+        const statusElement = document.getElementById('positionStatus');
+        
+        if (positionMode === 'manual') {
+            statusElement.textContent = 'Posicionamento Manual';
+        } else if (fillMode === 'fill') {
+            statusElement.textContent = 'Preenchimento Completo';
+        } else {
+            statusElement.textContent = 'Ajuste por Tamanho';
+        }
+    }
+
+    togglePositionMode() {
+        const mode = document.getElementById('positionMode').value;
+        const manualControls = document.getElementById('manualControls');
+        manualControls.style.display = mode === 'manual' ? 'block' : 'none';
+        this.updateStatusDisplay();
+    }
+
+    async previewPositioning() {
+        try {
+            // Generate a sample GUID for preview
+            const sampleGuid = this.generateGuid();
+            
+            // Create QR code
+            const qr = qrcode(0, 'M');
+            qr.addData(sampleGuid);
+            qr.make();
+            
+            // Generate preview card
+            const previewCanvas = await this.generateCardWithQR(sampleGuid, qr);
+            
+            // Show preview in a modal
+            this.showPreviewModal(previewCanvas);
+            
+        } catch (error) {
+            console.error('Error generating preview:', error);
+            this.showMessage('Erro ao gerar prévia. Tente novamente.', 'error');
+        }
+    }
+
+    showPreviewModal(canvas) {
+        // Create modal
+        const modal = document.createElement('div');
+        modal.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        `;
+
+        const modalContent = document.createElement('div');
+        modalContent.style.cssText = `
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 90%;
+            max-height: 90%;
+            text-align: center;
+        `;
+
+        const title = document.createElement('h3');
+        title.textContent = 'Prévia do Posicionamento';
+        title.style.marginBottom = '15px';
+
+        const previewCanvas = document.createElement('canvas');
+        previewCanvas.width = canvas.width;
+        previewCanvas.height = canvas.height;
+        previewCanvas.style.cssText = `
+            max-width: 100%;
+            height: auto;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+        `;
+
+        const ctx = previewCanvas.getContext('2d');
+        ctx.drawImage(canvas, 0, 0);
+
+        const closeBtn = document.createElement('button');
+        closeBtn.textContent = 'Fechar';
+        closeBtn.style.cssText = `
+            background: #64748b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            margin-top: 15px;
+            cursor: pointer;
+        `;
+
+        closeBtn.addEventListener('click', () => modal.remove());
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.remove();
+        });
+
+        modalContent.appendChild(title);
+        modalContent.appendChild(previewCanvas);
+        modalContent.appendChild(closeBtn);
+        modal.appendChild(modalContent);
+        document.body.appendChild(modal);
     }
 
     generateGuid() {
@@ -60,11 +197,22 @@ class QrBatchComponent {
                 this.generatedGuids.push(guid);
             }
 
-            // Send GUIDs to API to create batch QR codes
-            const apiResponse = await window.ApiService.createBatchQrCodes(this.generatedGuids);
-            
-            if (!apiResponse.quantidade || apiResponse.quantidade !== this.generatedGuids.length) {
-                throw new Error('Erro ao criar QR codes no servidor - quantidade não confere');
+            // Register with API - this is required, not optional
+            let apiRegistered = false;
+            try {
+                console.log('Sending GUIDs to API:', this.generatedGuids);
+                const apiResponse = await window.ApiService.createBatchQrCodes(this.generatedGuids);
+                console.log('API Response:', apiResponse);
+                
+                if (apiResponse && apiResponse.quantidade === this.generatedGuids.length) {
+                    apiRegistered = true;
+                    console.log('QR codes registered with API successfully');
+                } else {
+                    throw new Error('API response invalid or quantity mismatch');
+                }
+            } catch (apiError) {
+                console.error('API registration failed:', apiError);
+                throw new Error(`Failed to register QR codes with API: ${apiError.message}`);
             }
 
             // Generate QR codes for display
@@ -76,15 +224,41 @@ class QrBatchComponent {
                 qr.addData(guid);
                 qr.make();
                 
-                // Create card element
-                const cardElement = this.createQrCard(i + 1, guid, qr);
+                // Create card element with positioned QR code
+                const cardElement = await this.createQrCard(i + 1, guid, qr);
                 qrGrid.appendChild(cardElement);
                 
-                // Store for PDF generation
+                // Generate the final card image for PDF
+                const cardCanvas = await this.generateCardWithQR(guid, qr);
+                
+                // Store for PDF generation - use a safe method to get image data
+                let cardImageDataUrl;
+                try {
+                    cardImageDataUrl = cardCanvas.toDataURL('image/png', 1.0);
+                } catch (error) {
+                    console.warn('Canvas tainted, using fallback method:', error);
+                    // Create a new clean canvas and copy the content
+                    const cleanCanvas = document.createElement('canvas');
+                    cleanCanvas.width = cardCanvas.width;
+                    cleanCanvas.height = cardCanvas.height;
+                    const cleanCtx = cleanCanvas.getContext('2d');
+                    
+                    // Recreate the card without external images
+                    const fallbackCard = this.createFallbackCard(guid);
+                    cleanCtx.drawImage(fallbackCard, 0, 0);
+                    
+                    // Generate QR and add it
+                    const qrDataURL = await this.generateQRCode(guid, 420);
+                    const qrImg = await this.loadImage(qrDataURL);
+                    this.drawQRCodeAtPosition(cleanCtx, qrImg, cleanCanvas.width, cleanCanvas.height);
+                    
+                    cardImageDataUrl = cleanCanvas.toDataURL('image/png', 1.0);
+                }
+                
                 this.qrCodes.push({
                     number: i + 1,
                     guid: guid,
-                    qrDataUrl: qr.createDataURL(8, 0) // Higher resolution for PDF
+                    cardImageDataUrl: cardImageDataUrl
                 });
 
                 // Small delay to show progress
@@ -107,22 +281,333 @@ class QrBatchComponent {
         }
     }
 
-    createQrCard(number, guid, qr) {
+    async createQrCard(number, guid, qr) {
         const card = document.createElement('div');
-        card.className = 'qr-card';
+        card.className = 'qr-card physical-card';
+        
+        // Create canvas to generate the card with QR code positioned correctly
+        const cardCanvas = await this.generateCardWithQR(guid, qr);
         
         card.innerHTML = `
-            <div class="card-number">${number}</div>
-            <div class="qr-code">
-                ${qr.createImgTag(6, 0)}
+            <div class="card-preview">
+                <canvas class="card-canvas" width="${cardCanvas.width}" height="${cardCanvas.height}"></canvas>
+                <div class="card-number-badge">#${number}</div>
             </div>
             <div class="card-info">
-                <div class="card-title">Cartão Quermesse #${number}</div>
+                <div class="card-title">Cartão Festa Junina #${number}</div>
                 <div class="card-guid">${guid}</div>
             </div>
         `;
 
+        // Copy the generated canvas to the display canvas
+        const displayCanvas = card.querySelector('.card-canvas');
+        const displayCtx = displayCanvas.getContext('2d');
+        displayCtx.drawImage(cardCanvas, 0, 0);
+
         return card;
+    }
+
+    async generateCardWithQR(guid, qr) {
+        try {
+            // Load the card template image
+            const cardImage = await this.loadCardImage();
+            
+            // Create canvas for the card
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas size to match the card dimensions (but larger for display)
+            canvas.width = cardImage.width || 1200; // Larger for better display quality
+            canvas.height = cardImage.height || 757; // Proportional to credit card size
+            
+            // Draw the card background
+            ctx.drawImage(cardImage, 0, 0, canvas.width, canvas.height);
+            
+            // Generate QR code image
+            const qrSize = 420; // Base size for QR generation
+            const qrDataURL = await this.generateQRCode(guid, qrSize);
+            const qrImg = await this.loadImage(qrDataURL);
+            
+            // Position QR code using the same logic as your example
+            this.drawQRCodeAtPosition(ctx, qrImg, canvas.width, canvas.height);
+            
+            return canvas;
+        } catch (error) {
+            console.error('Error generating card with QR:', error);
+            // Create a fallback canvas with basic design
+            return this.createFallbackCard(guid);
+        }
+    }
+
+    createFallbackCard(guid) {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Larger card dimensions for display (better quality)
+        canvas.width = 1200; // Larger for better display
+        canvas.height = 757; // Proportional to credit card
+        
+        // Draw background
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Draw border
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
+        
+        // Add title
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 36px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('Festa Junina', canvas.width / 2, 80);
+        
+        // Add GUID
+        ctx.font = '20px monospace';
+        ctx.fillStyle = '#64748b';
+        const guidLines = this.wrapText(ctx, guid, canvas.width - 40);
+        guidLines.forEach((line, index) => {
+            ctx.fillText(line, canvas.width / 2, 150 + (index * 25));
+        });
+        
+        return canvas;
+    }
+
+    wrapText(ctx, text, maxWidth) {
+        const words = text.split('-');
+        const lines = [];
+        let currentLine = '';
+        
+        for (let word of words) {
+            const testLine = currentLine + (currentLine ? '-' : '') + word;
+            const metrics = ctx.measureText(testLine);
+            
+            if (metrics.width > maxWidth && currentLine !== '') {
+                lines.push(currentLine);
+                currentLine = word;
+            } else {
+                currentLine = testLine;
+            }
+        }
+        
+        if (currentLine) {
+            lines.push(currentLine);
+        }
+        
+        return lines;
+    }
+
+    async generateQRCode(text, size) {
+        try {
+            // Try using qrcode library if available
+            if (typeof QRCode !== 'undefined') {
+                const canvas = document.createElement('canvas');
+                await QRCode.toCanvas(canvas, text, {
+                    width: size,
+                    height: size,
+                    margin: 1,
+                    color: {
+                        dark: '#000000',
+                        light: '#FFFFFF'
+                    }
+                });
+                return canvas.toDataURL();
+            }
+        } catch (error) {
+            console.log('Using fallback QR generation method');
+        }
+        
+        // Fallback to qrcode-generator library
+        try {
+            const qr = qrcode(0, 'M');
+            qr.addData(text);
+            qr.make();
+            return qr.createDataURL(8, 0);
+        } catch (fallbackError) {
+            console.error('QR generation failed:', fallbackError);
+            throw new Error('Failed to generate QR code');
+        }
+    }
+
+    drawQRCodeAtPosition(ctx, qrImg, imageWidth, imageHeight) {
+        const positionMode = document.getElementById('positionMode').value;
+        const fillMode = document.getElementById('fillMode').value;
+        const qrSize = parseInt(document.getElementById('qrSize').value);
+        
+        let x, y, finalSize;
+        
+        if (positionMode === 'manual') {
+            // Manual positioning
+            const xPercent = parseFloat(document.getElementById('qrX').value) / 100;
+            const yPercent = parseFloat(document.getElementById('qrY').value) / 100;
+            x = Math.floor(imageWidth * xPercent);
+            y = Math.floor(imageHeight * yPercent);
+            finalSize = qrSize;
+        } else {
+            // Automatic positioning in the designated square area
+            const quadradoX = Math.floor(imageWidth * 0.085);  // 8.5% from left
+            const quadradoY = Math.floor(imageHeight * 0.165); // 16.5% from top
+            const quadradoWidth = Math.floor(imageWidth * 0.40);  // 40% of width
+            const quadradoHeight = Math.floor(imageHeight * 0.45); // 45% of height
+            
+            if (fillMode === 'fill') {
+                // Fill the square completely (ignore size slider)
+                finalSize = Math.min(quadradoWidth, quadradoHeight);
+                x = quadradoX + Math.floor((quadradoWidth - finalSize) / 2);
+                y = quadradoY + Math.floor((quadradoHeight - finalSize) / 2);
+            } else {
+                // Use size slider, but limit to available space
+                const maxSize = Math.min(quadradoWidth, quadradoHeight);
+                finalSize = Math.min(qrSize, maxSize);
+                x = quadradoX + Math.floor((quadradoWidth - finalSize) / 2);
+                y = quadradoY + Math.floor((quadradoHeight - finalSize) / 2);
+            }
+        }
+        
+        // Ensure QR code doesn't go outside image bounds
+        x = Math.max(0, Math.min(x, imageWidth - finalSize));
+        y = Math.max(0, Math.min(y, imageHeight - finalSize));
+        
+        // Draw background (only in auto mode)
+        if (positionMode === 'auto') {
+            const quadradoX = Math.floor(imageWidth * 0.085);
+            const quadradoY = Math.floor(imageHeight * 0.165);
+            const quadradoWidth = Math.floor(imageWidth * 0.40);
+            const quadradoHeight = Math.floor(imageHeight * 0.45);
+            
+            // Fill entire square with white background
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.98)';
+            ctx.fillRect(quadradoX, quadradoY, quadradoWidth, quadradoHeight);
+            
+            // Add subtle border around the square
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.15)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(quadradoX, quadradoY, quadradoWidth, quadradoHeight);
+        } else {
+            // Manual mode: small border around QR only
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.fillRect(x - 2, y - 2, finalSize + 4, finalSize + 4);
+            
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x - 2, y - 2, finalSize + 4, finalSize + 4);
+        }
+        
+        // Draw QR Code
+        ctx.drawImage(qrImg, x, y, finalSize, finalSize);
+        
+        console.log(`QR Code positioned at: x=${x}, y=${y}, size=${finalSize}`);
+        console.log(`Percentages: x=${(x/imageWidth*100).toFixed(1)}%, y=${(y/imageHeight*100).toFixed(1)}%`);
+    }
+
+    async loadImage(src) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = src;
+        });
+    }
+
+    async loadCardImage() {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = (error) => {
+                console.error('Failed to load card template image:', error);
+                // Fallback to generated card if real image fails
+                resolve(this.createFallbackCardImage());
+            };
+            // Convert the actual image to base64 to avoid CORS issues
+            img.src = 'cartao-fisico-impressao.jpg'; // Path to your card template image
+        });
+    }
+
+    createFallbackCardImage() {
+        // Create a fallback image element from canvas
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Set canvas to larger display dimensions
+        canvas.width = 1200; // Larger for display
+        canvas.height = 757; // Proportional
+        
+        // Create the fallback design
+        const imageData = this.getCardImageDataUrl();
+        const img = new Image();
+        img.src = imageData;
+        
+        // Return the canvas as an image-like object
+        const fallbackImg = new Image();
+        fallbackImg.src = imageData;
+        return fallbackImg;
+    }
+
+    getCardImageDataUrl() {
+        // This is a base64 encoded version of the card template
+        // In a real application, you would convert your image to base64
+        // For now, we'll use a fallback that creates a similar design
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Set canvas to display dimensions
+        canvas.width = 1200; // Larger for display
+        canvas.height = 757; // Proportional
+        
+        // Create gradient background similar to the original
+        const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        gradient.addColorStop(0, '#FFB347'); // Orange
+        gradient.addColorStop(0.5, '#4A90E2'); // Blue
+        gradient.addColorStop(1, '#FFB347'); // Orange
+        
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Add decorative elements
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+        for (let i = 0; i < 20; i++) {
+            const x = Math.random() * canvas.width;
+            const y = Math.random() * canvas.height;
+            const size = Math.random() * 30 + 10;
+            ctx.fillRect(x, y, size, size);
+        }
+        
+        // Add title
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 48px Arial';
+        ctx.textAlign = 'left';
+        ctx.fillText('FESTA', 50, 80);
+        ctx.fillText('JUNINA', 50, 130);
+        
+        // Add year
+        ctx.font = 'bold 72px Arial';
+        ctx.textAlign = 'right';
+        ctx.fillText('2025', canvas.width - 50, canvas.height - 50);
+        
+        // Add QR code placeholder area (light background)
+        const qrAreaX = Math.floor(canvas.width * 0.085);
+        const qrAreaY = Math.floor(canvas.height * 0.165);
+        const qrAreaWidth = Math.floor(canvas.width * 0.40);
+        const qrAreaHeight = Math.floor(canvas.height * 0.45);
+        
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.fillRect(qrAreaX, qrAreaY, qrAreaWidth, qrAreaHeight);
+        
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(qrAreaX, qrAreaY, qrAreaWidth, qrAreaHeight);
+        
+        // Add validity text
+        ctx.fillStyle = '#000000';
+        ctx.font = 'bold 24px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('VÁLIDO ATÉ: 29/06/2025', canvas.width / 2, canvas.height - 80);
+        
+        // Add bottom text
+        ctx.font = '18px Arial';
+        ctx.fillText('EM CASO DE PERDA SERÁ NECESSÁRIO ADQUIRIR UM NOVO CARTÃO', canvas.width / 2, canvas.height - 30);
+        
+        return canvas.toDataURL('image/png');
     }
 
     async downloadPdf() {
@@ -144,114 +629,80 @@ class QrBatchComponent {
             const pageWidth = 210;
             const pageHeight = 297;
             
-            // Responsive margins and sizing
-            const isMobile = window.innerWidth <= 768;
-            const margin = isMobile ? 8 : 12;
-            const cardWidth = (pageWidth - margin * 3) / 2; // 2 columns
-            const cardHeight = isMobile ? 60 : 55; // Slightly taller on mobile for better text fit
-            const qrSize = isMobile ? 30 : 35; // Smaller QR on mobile
+            // Card dimensions (back to 2 per row)
+            const cardWidth = 85.6; // mm (standard credit card width)
+            const cardHeight = 53.98; // mm (standard credit card height)
+            const margin = 10;
             
+            // Calculate positions for 2x4 grid
+            const cardsPerRow = 2;
+            const cardsPerCol = 4;
+            const totalCardsPerPage = cardsPerRow * cardsPerCol;
+            
+            const startX = (pageWidth - (cardsPerRow * cardWidth + (cardsPerRow - 1) * margin)) / 2;
+            const startY = (pageHeight - (cardsPerCol * cardHeight + (cardsPerCol - 1) * margin)) / 2;
+
             // Add title
-            pdf.setFontSize(isMobile ? 14 : 16);
+            pdf.setFontSize(16);
             pdf.setFont(undefined, 'bold');
-            pdf.text('QR Codes - Cartões Quermesse', pageWidth / 2, 15, { align: 'center' });
+            pdf.text('Cartões Festa Junina com QR Codes', pageWidth / 2, 15, { align: 'center' });
             
             // Add generation date
-            pdf.setFontSize(isMobile ? 8 : 10);
+            pdf.setFontSize(10);
             pdf.setFont(undefined, 'normal');
             const date = new Date().toLocaleDateString('pt-BR');
             pdf.text(`Gerado em: ${date}`, pageWidth / 2, 22, { align: 'center' });
 
-            // Calculate starting Y position to ensure all cards fit
-            const totalHeight = 4 * (cardHeight + 3); // 4 rows
-            const startY = Math.max(30, (pageHeight - totalHeight - 30) / 2 + 30);
-
-            // Add QR codes (2x4 grid)
-            for (let i = 0; i < this.qrCodes.length; i++) {
-                const qrData = this.qrCodes[i];
-                const row = Math.floor(i / 2);
-                const col = i % 2;
-                
-                const x = margin + col * (cardWidth + margin);
-                const y = startY + row * (cardHeight + 3);
-                
-                // Ensure we don't exceed page boundaries
-                if (y + cardHeight > pageHeight - margin) {
-                    console.warn(`Card ${i + 1} would exceed page boundaries, adjusting...`);
-                    break;
+            // Process cards in batches per page
+            for (let pageIndex = 0; pageIndex < Math.ceil(this.qrCodes.length / totalCardsPerPage); pageIndex++) {
+                if (pageIndex > 0) {
+                    pdf.addPage();
                 }
                 
-                // Draw card border
-                pdf.setDrawColor(200, 200, 200);
-                pdf.setLineWidth(0.5);
-                pdf.rect(x, y, cardWidth, cardHeight);
+                const startCardIndex = pageIndex * totalCardsPerPage;
+                const endCardIndex = Math.min(startCardIndex + totalCardsPerPage, this.qrCodes.length);
                 
-                // Add card number
-                pdf.setFontSize(isMobile ? 10 : 12);
-                pdf.setFont(undefined, 'bold');
-                pdf.text(`#${qrData.number}`, x + cardWidth - 8, y + 6, { align: 'right' });
-                
-                // Add QR code image - centered horizontally
-                const qrX = x + (cardWidth - qrSize) / 2;
-                const qrY = y + 8;
-                
-                try {
-                    pdf.addImage(qrData.qrDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
-                } catch (imgError) {
-                    console.warn('Could not add QR image to PDF:', imgError);
-                    // Draw placeholder rectangle
-                    pdf.rect(qrX, qrY, qrSize, qrSize);
-                    pdf.setFontSize(6);
-                    pdf.text('QR Code', qrX + qrSize/2, qrY + qrSize/2, { align: 'center' });
-                }
-                
-                // Add title
-                pdf.setFontSize(isMobile ? 7 : 8);
-                pdf.setFont(undefined, 'bold');
-                const titleY = qrY + qrSize + 4;
-                pdf.text(`Cartão Quermesse #${qrData.number}`, x + cardWidth/2, titleY, { align: 'center' });
-                
-                // Add GUID (split into multiple lines if needed)
-                pdf.setFontSize(isMobile ? 5 : 6);
-                pdf.setFont(undefined, 'normal');
-                const availableWidth = cardWidth - 4; // Leave some padding
-                const guidLines = this.splitTextToFit(qrData.guid, availableWidth, pdf);
-                let guidY = titleY + 3;
-                
-                guidLines.forEach((line, lineIndex) => {
-                    // Ensure we don't exceed card boundaries
-                    if (guidY + 2 <= y + cardHeight - 2) {
-                        pdf.text(line, x + cardWidth/2, guidY, { align: 'center' });
-                        guidY += 2.2;
+                for (let i = startCardIndex; i < endCardIndex; i++) {
+                    const cardData = this.qrCodes[i];
+                    const cardIndex = i - startCardIndex;
+                    const row = Math.floor(cardIndex / cardsPerRow);
+                    const col = cardIndex % cardsPerRow;
+                    
+                    const x = startX + col * (cardWidth + margin);
+                    const y = startY + row * (cardHeight + margin);
+                    
+                    // Add the complete card image with positioned QR code
+                    try {
+                        pdf.addImage(cardData.cardImageDataUrl, 'PNG', x, y, cardWidth, cardHeight);
+                    } catch (imgError) {
+                        console.warn('Could not add card image:', imgError);
+                        // Draw fallback rectangle
+                        pdf.setFillColor(240, 240, 240);
+                        pdf.rect(x, y, cardWidth, cardHeight, 'F');
+                        pdf.setDrawColor(0, 0, 0);
+                        pdf.rect(x, y, cardWidth, cardHeight);
+                        
+                        // Add card number as fallback
+                        pdf.setFontSize(12);
+                        pdf.setFont(undefined, 'bold');
+                        pdf.text(`Cartão #${cardData.number}`, x + cardWidth/2, y + cardHeight/2, { align: 'center' });
+                        
+                        // Add GUID as fallback
+                        pdf.setFontSize(8);
+                        pdf.setFont(undefined, 'normal');
+                        const guidLines = this.splitTextToFit(cardData.guid, cardWidth - 10, pdf);
+                        guidLines.forEach((line, lineIndex) => {
+                            pdf.text(line, x + cardWidth/2, y + cardHeight/2 + 10 + (lineIndex * 5), { align: 'center' });
+                        });
                     }
-                });
+                }
             }
 
-            // Save PDF with mobile-friendly options
-            const filename = `qr-codes-quermesse-${new Date().toISOString().split('T')[0]}.pdf`;
+            // Save PDF
+            const filename = `cartoes-festa-junina-${new Date().toISOString().split('T')[0]}.pdf`;
+            pdf.save(filename);
             
-            if (isMobile) {
-                // On mobile, try to open in new tab first, then fallback to download
-                try {
-                    const pdfBlob = pdf.output('blob');
-                    const url = URL.createObjectURL(pdfBlob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = filename;
-                    link.target = '_blank';
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    URL.revokeObjectURL(url);
-                } catch (mobileError) {
-                    console.warn('Mobile download fallback:', mobileError);
-                    pdf.save(filename);
-                }
-            } else {
-                pdf.save(filename);
-            }
-            
-            this.showMessage('PDF baixado com sucesso!', 'success');
+            this.showMessage('PDF com cartões físicos gerado com sucesso!', 'success');
 
         } catch (error) {
             console.error('Error generating PDF:', error);
@@ -339,7 +790,11 @@ class QrBatchComponent {
         `;
         
         document.body.appendChild(messageDiv);
-        setTimeout(() => messageDiv.remove(), 4000);
+        setTimeout(() => {
+            if (messageDiv.parentNode) {
+                messageDiv.remove();
+            }
+        }, 4000);
     }
 
     getMessageIcon(type) {

@@ -6,10 +6,12 @@
     <title>Geração de QR Codes em Lote - Quermesse</title>
     <link rel="stylesheet" href="qr-batch.component.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.3/qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="/js/config.js"></script>
-    <script src="/js/services/session.js"></script>
-    <script src="/js/services/api.js"></script>
+    <!-- Load real config and services -->
+    <script src="../../js/config.js"></script>
+    <script src="../../js/services/session.js"></script>
+    <script src="../../js/services/api.js"></script>
 </head>
 
 <body>
@@ -28,10 +30,64 @@
                 <h3>ℹ️ Informações</h3>
                 <ul>
                     <li>Cada QR Code contém um GUID único para identificação</li>
-                    <li>Os cartões físicos podem ser escaneados na tela de login</li>
-                    <li>Layout otimizado para impressão em folha A4</li>
-                    <li>8 QR Codes por página para facilitar o corte</li>
+                    <li>Os QR Codes são posicionados automaticamente no cartão físico</li>
+                    <li>Layout otimizado para impressão em folha A4 (8 cartões por página)</li>
+                    <li>Tamanho padrão de cartão de crédito (85mm x 54mm)</li>
+                    <li>Os cartões podem ser escaneados na tela de login</li>
                 </ul>
+            </div>
+
+            <div class="controls-panel">
+                <h3>🎛️ Configurações do QR Code</h3>
+                
+                <div class="qr-controls">
+                    <div class="control-group">
+                        <label for="qrSize">Tamanho do QR:</label>
+                        <input type="range" id="qrSize" min="200" max="600" value="420">
+                        <span id="qrSizeValue">420px</span>
+                        <small>Arrastar para ajustar de 200px até 600px</small>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Preenchimento:</label>
+                        <select id="fillMode">
+                            <option value="fit">Ajustar ao Tamanho Selecionado</option>
+                            <option value="fill">Preencher Quadrado Completo</option>
+                        </select>
+                        <small>No modo "Ajustar" você controla o tamanho exato</small>
+                    </div>
+                </div>
+
+                <div class="qr-controls">
+                    <div class="control-group">
+                        <label>Modo de Posicionamento:</label>
+                        <select id="positionMode">
+                            <option value="manual">Manual</option>
+                            <option value="auto">Automático (Quadrado Vazio)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="status-display">
+                        <strong>Status:</strong> <span id="positionStatus">Preenchimento Completo</span><br>
+                        <small>QR Code será posicionado automaticamente</small>
+                    </div>
+                </div>
+
+                <div class="position-controls" id="manualControls" style="display: none;">
+                    <strong>Posição Manual:</strong>
+                    <div class="position-grid">
+                        <div>
+                            <label for="qrX">Posição X (%):</label>
+                            <input type="number" id="qrX" min="0" max="100" value="8" step="0.1">
+                        </div>
+                        <div>
+                            <label for="qrY">Posição Y (%):</label>
+                            <input type="number" id="qrY" min="0" max="100" value="36" step="0.1">
+                        </div>
+                    </div>
+                </div>
+
+                <button id="preview-btn" class="btn-preview">👁️ Visualizar Posicionamento</button>
             </div>
 
             <div id="loading-indicator" class="loading-indicator" style="display: none;">

@@ -77,7 +77,7 @@ class ApiService {
         const response = await fetch(`${window.CONFIG.API.BASE_URL}/qrbatch`, {
             method: 'POST',
             headers: {
-                'x-api-key': window.CONFIG.API.API_KEY
+                'x-api-key': window.CONFIG.API.API_KEY,
             },
             body: JSON.stringify({
                 guuids: guuids
