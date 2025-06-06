@@ -19,6 +19,7 @@ const CONFIG = {
 
   // 3. Role Definitions
   ROLES: {
+    ADMIN: 'ADM',
     GUEST: 'CONVIDADO',
     ENTRY_ATTENDANT: 'ATENDENTE_BILHETERIA',
     BOOTH_ATTENDANT: 'ATENDENTE_VENDA',

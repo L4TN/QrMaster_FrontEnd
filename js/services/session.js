@@ -19,6 +19,11 @@ const SessionService = {
     getUserRole() {
         const user = this.getUser();
         return user?.tipo || user?.tipo; // Compatibility with different formats
+    },
+
+    getUserRoleADM() {
+        const user = this.getUser();
+        return user?.cargo || user?.cargo; 
     }
 };
 

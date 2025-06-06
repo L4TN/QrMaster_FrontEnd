@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quermesse - Painel Administrativo</title>
+    <link rel="stylesheet" href="admin.component.css">
+    <script src="/js/config.js"></script>
+    <script src="/js/services/session.js"></script>
+</head>
+
+<body>
+    <div class="admin-container">
+        <div class="header">
+            <img src="/assets/images/qr-master-logo.png" alt="Logo Quermesse" class="logo">
+            <h2>Painel Administrativo</h2>
+            <button id="logout-btn" class="logout-btn">Sair</button>
+        </div>
+        
+        <div class="admin-content">
+            <div class="welcome-section">
+                <h3 id="welcome-text">Bem-vindo, Administrador!</h3>
+                <p>Escolha uma das opções abaixo para gerenciar o sistema:</p>
+            </div>
+            
+            <div class="admin-options">
+                <div class="option-card" id="dashboard-card">
+                    <div class="option-icon">📊</div>
+                    <h3>Dashboard</h3>
+                    <p>Visualize relatórios e estatísticas do sistema</p>
+                    <button class="option-btn" id="dashboard-btn">Acessar Dashboard</button>
+                </div>
+                
+                <div class="option-card" id="qr-batch-card">
+                    <div class="option-icon">🎫</div>
+                    <h3>Gerar QR Codes</h3>
+                    <p>Crie e imprima cartões com QR codes em lote</p>
+                    <button class="option-btn" id="qr-batch-btn">Gerar QR Codes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/pages/admin/admin.component.js"></script>
+</body>
+</html>

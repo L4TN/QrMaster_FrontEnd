@@ -56,16 +56,6 @@ class LoginComponent {
         this.elements.phoneInput.addEventListener('input', () => this.updateButtonState());
         this.elements.phoneInput.addEventListener('paste', () => setTimeout(() => this.updateButtonState(), 100));
         this.elements.phoneInput.addEventListener('keypress', (e) => this.handleKeyPress(e));
-        
-        const dashboardBtn = document.getElementById('dashboard-btn');
-        if (dashboardBtn) {
-            dashboardBtn.addEventListener('click', () => this.handleDashboard());
-        }
-        
-        const qrBatchBtn = document.getElementById('qr-batch-btn');
-        if (qrBatchBtn) {
-            qrBatchBtn.addEventListener('click', () => this.handleQrBatch());
-        }
     }
 
     handleQrScanner() {
@@ -306,13 +296,6 @@ class LoginComponent {
         }
     }
 
-    handleDashboard() {
-        window.location.href = '/pages/dashboard-adm/dashboard-adm.component.html';
-    }
-
-    handleQrBatch() {
-        window.location.href = '/pages/qr-batch/qr-batch.component.html';
-    }
 
     async handleLogin() {
         const phone = this.cleanPhone(this.elements.phoneInput.value);
@@ -463,10 +446,17 @@ class LoginComponent {
 
     redirectBasedOnRole(userData) {
         const routes = {
+            [window.CONFIG.ROLES.ADMIN]: '/pages/admin/admin.component.html',
             [window.CONFIG.ROLES.GUEST]: '/pages/convidado/convidado.component.html',
             [window.CONFIG.ROLES.ENTRY_ATTENDANT]: '/pages/scanner/scanner.component.html',
             [window.CONFIG.ROLES.BOOTH_ATTENDANT]: '/pages/scanner/scanner.component.html'
         };
+
+        // Check for admin role first
+        if (userData.cargo === window.CONFIG.ROLES.ADMIN) {
+            window.location.href = routes[window.CONFIG.ROLES.ADMIN];
+            return;
+        }
 
         // Verificação específica para convidado
         if (userData.Tipo_Qrcode === 'dinamico' && userData.tipo === window.CONFIG.ROLES.GUEST) {

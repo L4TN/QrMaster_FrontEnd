@@ -8,7 +8,20 @@ class QrBatchComponent {
         this.setupEventListeners();
         this.updateQRSizeDisplay();
         this.updateStatusDisplay();
+        this.checkAdminAccess();
     }
+
+    checkAdminAccess() {
+        const user = window.SessionService.getUser();
+        const userRole = window.SessionService.getUserRole();
+        
+        if (!user || userRole !== window.CONFIG.ROLES.ADMIN) {
+            // Redirect to login if not admin
+            window.location.href = '/pages/login/login.component.html';
+            return;
+        }
+    }
+
 
     setupEventListeners() {
         const backBtn = document.getElementById('back-btn');
