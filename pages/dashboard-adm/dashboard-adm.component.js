@@ -12,8 +12,9 @@ class DashboardComponent {
     }
 
     checkAdminAccess() {
+        debugger
         const user = window.SessionService.getUser();
-        const userRole = window.SessionService.getUserRole();
+        const userRole = window.SessionService.getUserRoleADM();
         
         if (!user || userRole !== window.CONFIG.ROLES.ADMIN) {
             // Redirect to login if not admin
