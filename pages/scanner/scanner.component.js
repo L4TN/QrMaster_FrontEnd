@@ -352,22 +352,50 @@ class ScannerComponent {
         } else if (attendantRole === window.CONFIG.ROLES.BOOTH_ATTENDANT) {
             const availableProducts = this.getAvailableProducts();
             const productOptions = availableProducts.map(product => 
-                `<option value="${product.index}" data-price="${product.preco}">${product.item} - R$ ${product.preco.toFixed(2)}</option>`
+                `<option value="${product.index}" data-price="${product.preco}" data-name="${product.item}">${product.item} - R$ ${product.preco.toFixed(2)}</option>`
+            ).join('');
+
+            const productButtons = availableProducts.map(product => 
+                `<button class="product-button" 
+                         data-index="${product.index}" 
+                         data-price="${product.preco}" 
+                         data-name="${product.item}">
+                    <div class="product-button-content">
+                        <div class="product-button-info">
+                            <span class="product-button-name">${product.item}</span>
+                            <span class="product-button-price">R$ ${product.preco.toFixed(2)}</span>
+                        </div>
+                        <div class="product-button-check">
+                            <span class="check-icon">✓</span>
+                        </div>
+                    </div>
+                </button>`
             ).join('');
 
             actionInput = `
                 <div class="debit-input-group">
-                    <label for="product-select">Selecionar Produto</label>
+                    <label>Toque nos produtos para selecionar</label>
                     <div class="input-container">
-                        <select id="product-select" class="product-select">
-                            <option value="">Selecione um produto...</option>
-                            ${productOptions}
-                        </select>
-                        <div class="selected-product-info" id="selected-product-info" style="display: none;">
-                            <span id="selected-product-name"></span>
-                            <span id="selected-product-price"></span>
+                        <div class="products-button-grid">
+                            ${productButtons}
                         </div>
-                        <button id="debit-btn" class="debit-btn" disabled>Debitar</button>
+                        
+                        <div id="selected-products-summary" class="selected-products-summary" style="display: none;">
+                            <div class="summary-header">
+                                <h4>🛒 Produtos Selecionados</h4>
+                                <button id="clear-all-btn" class="clear-all-btn">Limpar Tudo</button>
+                            </div>
+                            <div id="products-summary"></div>
+                            <div class="total-section">
+                                <div class="total-display">
+                                    <span class="total-label">Total:</span>
+                                    <span class="total-value">R$ <span id="total-amount">0,00</span></span>
+                                </div>
+                                <button id="debit-selected-btn" class="debit-btn" disabled>
+                                    💳 Debitar Produtos
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             `;
@@ -392,16 +420,27 @@ class ScannerComponent {
                 refundBtn.addEventListener('click', () => this.handleRefundBalance());
             }
         } else if (attendantRole === window.CONFIG.ROLES.BOOTH_ATTENDANT) {
-            const debitBtn = document.getElementById('debit-btn');
-            const productSelect = document.getElementById('product-select');
+            // Initialize selected products array
+            this.selectedProducts = [];
             
-            if (debitBtn) {
-                debitBtn.addEventListener('click', () => this.handleDebitBalance());
-            }
-            
-            if (productSelect) {
-                productSelect.addEventListener('change', () => this.handleProductSelection());
-            }
+            // Use setTimeout to ensure DOM elements are ready
+            setTimeout(() => {
+                const debitSelectedBtn = document.getElementById('debit-selected-btn');
+                const clearAllBtn = document.getElementById('clear-all-btn');
+                const productButtons = document.querySelectorAll('.product-button');
+                
+                if (debitSelectedBtn) {
+                    debitSelectedBtn.addEventListener('click', () => this.handleDebitSelectedProducts());
+                }
+                
+                if (clearAllBtn) {
+                    clearAllBtn.addEventListener('click', () => this.clearAllSelections());
+                }
+                
+                productButtons.forEach(button => {
+                    button.addEventListener('click', () => this.toggleProductSelection(button));
+                });
+            }, 100);
         }
 
     }
@@ -802,76 +841,202 @@ class ScannerComponent {
         document.head.appendChild(style);
     }
 
-    handleProductSelection() {
-        const productSelect = document.getElementById('product-select');
-        const debitBtn = document.getElementById('debit-btn');
-        const productInfo = document.getElementById('selected-product-info');
-        const productName = document.getElementById('selected-product-name');
-        const productPrice = document.getElementById('selected-product-price');
+    toggleProductSelection(button) {
+        const productIndex = button.dataset.index;
+        const productName = button.dataset.name;
+        const productPrice = parseFloat(button.dataset.price);
 
-        if (!productSelect.value) {
-            debitBtn.disabled = true;
-            productInfo.style.display = 'none';
+        // Check if product is already selected
+        const existingIndex = this.selectedProducts.findIndex(p => p.index === productIndex);
+        
+        if (existingIndex >= 0) {
+            // Remove from selection
+            this.selectedProducts.splice(existingIndex, 1);
+            button.classList.remove('selected');
+            this.showMessage(`${productName} removido`, 'info');
+        } else {
+            // Add to selection
+            const currentTotal = this.calculateSelectedTotal();
+            if (currentTotal + productPrice > this.state.currentGuestData.saldo) {
+                this.showMessage('Saldo insuficiente para adicionar este produto', 'warning');
+                return;
+            }
+            
+            this.selectedProducts.push({
+                index: productIndex,
+                name: productName,
+                price: productPrice
+            });
+            button.classList.add('selected');
+            this.showMessage(`${productName} adicionado`, 'success');
+        }
+
+        this.updateProductsSummary();
+    }
+
+    calculateSelectedTotal() {
+        return this.selectedProducts.reduce((total, product) => total + product.price, 0);
+    }
+
+    clearAllSelections() {
+        this.selectedProducts = [];
+        document.querySelectorAll('.product-button').forEach(button => {
+            button.classList.remove('selected');
+        });
+        this.updateProductsSummary();
+        this.showMessage('Todas as seleções foram removidas', 'info');
+    }
+
+    updateProductsSummary() {
+        const productsSummary = document.getElementById('products-summary');
+        const totalAmountEl = document.getElementById('total-amount');
+        const selectedProductsSummary = document.getElementById('selected-products-summary');
+        const debitSelectedBtn = document.getElementById('debit-selected-btn');
+
+        if (!productsSummary || !totalAmountEl || !selectedProductsSummary || !debitSelectedBtn) {
+            console.error('Products summary elements not found');
             return;
         }
 
-        const selectedOption = productSelect.options[productSelect.selectedIndex];
-        const price = parseFloat(selectedOption.dataset.price);
+        if (this.selectedProducts.length === 0) {
+            selectedProductsSummary.style.display = 'none';
+            debitSelectedBtn.disabled = true;
+            return;
+        }
+
+        selectedProductsSummary.style.display = 'block';
+
+        // Display selected products with remove buttons
+        productsSummary.innerHTML = this.selectedProducts.map((product, index) => `
+            <div class="summary-product-item">
+                <div class="summary-product-info">
+                    <span class="summary-product-name">${product.name}</span>
+                    <span class="summary-product-price">R$ ${product.price.toFixed(2)}</span>
+                </div>
+                <button class="remove-product-btn" onclick="window.scannerComponent.removeProductFromSummary(${index})">
+                    ✕
+                </button>
+            </div>
+        `).join('');
+
+        // Update total
+        const totalAmount = this.calculateSelectedTotal();
+        totalAmountEl.textContent = totalAmount.toFixed(2).replace('.', ',');
         
-        productName.textContent = selectedOption.text.split(' - R$')[0];
-        productPrice.textContent = `R$ ${price.toFixed(2)}`;
-        productInfo.style.display = 'block';
+        // Enable/disable debit button based on balance
+        debitSelectedBtn.disabled = totalAmount > this.state.currentGuestData.saldo;
         
-        // Check if guest has sufficient balance
-        if (price > this.state.currentGuestData.saldo) {
-            debitBtn.disabled = true;
-            this.showMessage('Saldo insuficiente para este produto', 'warning');
-        } else {
-            debitBtn.disabled = false;
+        // Make scanner component globally accessible
+        window.scannerComponent = this;
+    }
+
+    removeProductFromSummary(index) {
+        if (index >= 0 && index < this.selectedProducts.length) {
+            const removedProduct = this.selectedProducts[index];
+            this.selectedProducts.splice(index, 1);
+            
+            // Update button visual state
+            const productButton = document.querySelector(`[data-index="${removedProduct.index}"]`);
+            if (productButton) {
+                productButton.classList.remove('selected');
+            }
+            
+            this.updateProductsSummary();
+            this.showMessage(`${removedProduct.name} removido`, 'info');
         }
     }
 
-    async handleDebitBalance() {
-        const productSelect = document.getElementById('product-select');
-        
-        if (!productSelect || !productSelect.value) {
-            this.showMessage('Selecione um produto', 'error');
+    async handleDebitSelectedProducts() {
+        if (this.selectedProducts.length === 0) {
+            this.showMessage('Nenhum produto selecionado', 'error');
             return;
         }
 
-        const selectedOption = productSelect.options[productSelect.selectedIndex];
-        const productPrice = parseFloat(selectedOption.dataset.price);
-        const productName = selectedOption.text.split(' - R$')[0];
+        const totalAmount = this.calculateSelectedTotal();
 
-        if (productPrice > this.state.currentGuestData.saldo) {
-            this.showMessage('Saldo insuficiente', 'error');
+        if (totalAmount > this.state.currentGuestData.saldo) {
+            this.showMessage('Saldo insuficiente para todos os produtos selecionados', 'error');
             return;
         }
 
-        this.showConfirmationModal('debit', productPrice, productName, async () => {
+        this.showMultiProductConfirmationModal(this.selectedProducts, totalAmount, async () => {
             try {
                 this.showLoadingState();
                 
-                const result = await window.ApiService.debitBalance(
-                    this.state.currentGuestData.telefone, 
-                    productPrice, 
-                    productName,
-                    this.state.attendant.atendente_id || this.state.attendant.Id
-                );
+                // Process each product debit sequentially
+                for (const product of this.selectedProducts) {
+                    await window.ApiService.debitBalance(
+                        this.state.currentGuestData.telefone, 
+                        product.price, 
+                        product.name,
+                        this.state.attendant.atendente_id || this.state.attendant.Id
+                    );
+                }
 
-                this.showMessage('Saldo debitado com sucesso', 'success');
+                this.showMessage(`${this.selectedProducts.length} produtos debitados com sucesso`, 'success');
                 
+                // Clear all selections
+                this.clearAllSelections();
+                document.getElementById('selected-products-summary').style.display = 'none';
+                
+                // Refresh guest data
                 await this.processGuestData(this.state.currentGuestData.telefone);
                 
-                // Reset product selection
-                productSelect.value = '';
-                this.handleProductSelection();
             } catch (error) {
-                console.error('Erro ao debitar saldo:', error);
-                this.showMessage(error.message || 'Erro ao debitar saldo', 'error');
+                console.error('Erro ao debitar produtos:', error);
+                this.showMessage(error.message || 'Erro ao debitar produtos', 'error');
             } finally {
                 this.hideLoadingState();
             }
+        });
+    }
+
+
+    showMultiProductConfirmationModal(products, totalAmount, callback) {
+        const existingModal = document.getElementById('confirmation-modal');
+        if (existingModal) {
+            existingModal.remove();
+        }
+
+        const productsList = products.map(p => 
+            `<div class="product-line">• ${p.name} - R$ ${p.price.toFixed(2)}</div>`
+        ).join('');
+        
+        const modalHtml = `
+            <div id="confirmation-modal" class="modal confirmation-modal">
+                <div class="modal-content">
+                    <h2>Confirmar Débito de Múltiplos Produtos?</h2>
+                    <div class="products-list">
+                        ${productsList}
+                    </div>
+                    <p><strong>Total: R$ ${totalAmount.toFixed(2)}</strong></p>
+                    <div class="modal-buttons">
+                        <button id="confirm-action" class="btn btn-primary">Confirmar</button>
+                        <button id="cancel-action" class="btn btn-secondary">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const modalContainer = document.createElement('div');
+        modalContainer.innerHTML = modalHtml;
+        document.body.appendChild(modalContainer.firstElementChild);
+
+        const modal = document.getElementById('confirmation-modal');
+        const confirmBtn = document.getElementById('confirm-action');
+        const cancelBtn = document.getElementById('cancel-action');
+
+        confirmBtn.addEventListener('click', () => {
+            modal.remove();
+            if (callback && typeof callback === 'function') {
+                callback();
+            }
+        });
+
+        cancelBtn.addEventListener('click', () => modal.remove());
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.remove();
         });
     }
 
