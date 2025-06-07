@@ -1,17 +1,30 @@
 class ApiService {
     static async getUserByPhone(phone, guuid = null) {
         debugger
-        let url = `${window.CONFIG.API.BASE_URL}${window.CONFIG.API.ENDPOINTS.USER}?telefone=${phone}`;
+        let url = `${window.CONFIG.API.BASE_URL}${window.CONFIG.API.ENDPOINTS.USER}`;
+        const params = [];
+
+        // Adiciona parâmetros ao array apenas se existirem
         if (guuid) {
-            url += `&guuid=${guuid}`;
+            params.push(`guuid=${encodeURIComponent(guuid)}`);
+        }
+        
+        if (phone) {
+            params.push(`telefone=${encodeURIComponent(phone)}`);
+        }
+
+        // Junta os parâmetros com '&' se houver algum
+        if (params.length > 0) {
+            url += '?' + params.join('&');
         }
         
         const response = await fetch(url, {
-            method: 'GET', // Explicitly set method
+            method: 'GET',
             headers: {
                 'x-api-key': window.CONFIG.API.API_KEY
             }
         });
+        
         return this._handleResponse(response);
     }
     
@@ -87,6 +100,7 @@ class ApiService {
     }
     
     static async _handleResponse(response) {
+        debugger
         if (!response.ok) {
             const error = await response.json();
             throw new Error(error.message || `HTTP error! status: ${response.status}`);

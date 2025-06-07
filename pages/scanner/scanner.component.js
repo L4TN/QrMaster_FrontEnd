@@ -200,7 +200,7 @@ class ScannerComponent {
 
                     const existingGuidData = await window.ApiService.getUserByPhone(null, decodedText);
                     
-                    if (existingGuidData && existingGuidData.encontrado) {
+                    if (existingGuidData && existingGuidData.Tipo_Qrcode == "pre_impresso") {
                         // GUID already exists, process directly with the linked phone
                         this.state.currentGuestData = existingGuidData;
                         this.state.currentGuestId = existingGuidData.telefone;

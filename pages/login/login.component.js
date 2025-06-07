@@ -459,11 +459,13 @@ class LoginComponent {
         }
 
         // Verificação específica para convidado
-        if (userData.Tipo_Qrcode === 'dinamico' && userData.tipo === window.CONFIG.ROLES.GUEST) {
+        debugger
+        if ((userData.Tipo_Qrcode === 'dinamico' || userData.Tipo_Qrcode === 'pre_impresso') && userData.tipo === window.CONFIG.ROLES.GUEST) {
             window.location.href = routes[window.CONFIG.ROLES.GUEST];
         } else if (routes[userData.cargo]) {
             window.location.href = routes[userData.cargo];
         } else {
+            debugger
             this.showError('Função de usuário não reconhecida');
         }
     }
