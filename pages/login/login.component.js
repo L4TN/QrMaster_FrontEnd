@@ -136,7 +136,27 @@ class LoginComponent {
             
             // Check if it's a valid GUID
             if (this.isValidGuid(decodedText)) {
-                this.showPhoneInputModal(decodedText);
+                // First check if GUID already has a phone number linked
+                try {
+                    this.setLoadingState(true);
+                    const existingGuidData = await window.ApiService.getUserByPhone(null, decodedText);
+                    
+                    if (existingGuidData && existingGuidData.telefone && existingGuidData.Tipo_Qrcode === "pre_impresso") {
+                        // GUID already has a phone number linked, log in directly
+                        window.SessionService.setUser(existingGuidData);
+                        this.redirectBasedOnRole(existingGuidData);
+                        return;
+                    } else {
+                        // GUID doesn't have a phone number linked, ask for it
+                        this.showPhoneInputModal(decodedText);
+                    }
+                } catch (error) {
+                    console.error('Error checking existing GUID:', error);
+                    // If there's an error checking, proceed with phone input modal
+                    this.showPhoneInputModal(decodedText);
+                } finally {
+                    this.setLoadingState(false);
+                }
             } else {
                 this.showError('QR Code inválido. Deve ser um cartão físico válido.');
                 // Restart scanner after error
