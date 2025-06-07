@@ -1,9 +1,9 @@
 class ApiService {
-    static async getUserByPhone(phone, guid = null) {
+    static async getUserByPhone(phone, guuid = null) {
         debugger
         let url = `${window.CONFIG.API.BASE_URL}${window.CONFIG.API.ENDPOINTS.USER}?telefone=${phone}`;
-        if (guid) {
-            url += `&guid=${guid}`;
+        if (guuid) {
+            url += `&guuid=${guuid}`;
         }
         
         const response = await fetch(url, {
@@ -85,17 +85,6 @@ class ApiService {
         });
         return this._handleResponse(response);
     }
-    
-    static async getQrCodeByGuid(guid) {
-        const response = await fetch(`${window.CONFIG.API.BASE_URL}/qrcode?guid=${guid}`, {
-            method: 'GET',
-            headers: {
-                'x-api-key': window.CONFIG.API.API_KEY
-            }
-        });
-        return this._handleResponse(response);
-    }
-
     
     static async _handleResponse(response) {
         if (!response.ok) {
