@@ -1,20 +1,16 @@
-// Global variables for auto-refresh functionality
 let autoRefreshInterval = null;
 let guestData = null;
 let qrGenerator = null;
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Verificação dos dados do convidado
     guestData = window.SessionService.getUser();
     if (!guestData || window.SessionService.getUserRole() !== window.CONFIG.ROLES.GUEST) {
         window.location.href = '/pages/login/login.component.html';
         return;
     }
 
-    // Generate QR Code with guest's phone number
     qrGenerator = new window.QRGenerator('qr-code', 200);
     
-    // Ensure phone number exists before generating QR Code
     if (guestData.telefone) {
         qrGenerator.generate(guestData.telefone);
     } else {
@@ -22,21 +18,17 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('qr-code').textContent = 'QR Code indisponível';
     }
 
-    // Update balance display
     const balanceElement = document.getElementById('balance');
     balanceElement.textContent = window.formatCurrency(guestData.saldo || 0);
 
-    // Update phone display
     const phoneElement = document.getElementById('user-phone');
     if (guestData.telefone) {
-        // Format phone number for display
         const formattedPhone = guestData.telefone.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
         phoneElement.textContent = `📱 ${formattedPhone}`;
     } else {
         phoneElement.textContent = '📱 Telefone não disponível';
     }
 
-    // Refresh functionality (extracted to reusable function)
     async function refreshUserData(showLoading = true) {
         const refreshBtn = document.getElementById('refresh-btn');
         const balanceElement = document.getElementById('balance');
@@ -49,28 +41,23 @@ document.addEventListener('DOMContentLoaded', () => {
             const updatedUserData = await window.ApiService.getUserByPhone(guestData.telefone);
             
             if (updatedUserData) {
-                // Check if there are actual changes before updating UI
                 const hasChanges = hasDataChanged(guestData, updatedUserData);
                 
                 if (hasChanges) {
                     window.SessionService.setUser(updatedUserData);
                     
-                    // Update balance only if it changed
                     if (balanceElement && guestData.saldo !== updatedUserData.saldo) {
                         balanceElement.textContent = window.formatCurrency(updatedUserData.saldo || 0);
                     }
                     
-                    // Regenerate QR Code only if phone changed (unlikely but possible)
                     if (qrGenerator && guestData.telefone !== updatedUserData.telefone) {
                         qrGenerator.generate(updatedUserData.telefone);
                     }
                     
-                    // Update transaction history only if it changed
                     if (hasTransactionHistoryChanged(guestData.historico, updatedUserData.historico)) {
                         loadTransactionHistory(updatedUserData.historico);
                     }
                     
-                    // Update guestData reference
                     Object.assign(guestData, updatedUserData);
                     
                     console.log('User data refreshed with changes');
@@ -91,11 +78,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Helper function to check if data has changed
     function hasDataChanged(oldData, newData) {
         if (!oldData || !newData) return true;
         
-        // Check key fields that would require UI updates
         return (
             oldData.saldo !== newData.saldo ||
             oldData.telefone !== newData.telefone ||
@@ -104,13 +89,11 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     }
 
-    // Helper function to check if transaction history has changed
     function hasTransactionHistoryChanged(oldHistory, newHistory) {
         if (!oldHistory && !newHistory) return false;
         if (!oldHistory || !newHistory) return true;
         if (oldHistory.length !== newHistory.length) return true;
         
-        // Check if the most recent transaction is different
         if (oldHistory.length > 0 && newHistory.length > 0) {
             const oldLatest = oldHistory[0];
             const newLatest = newHistory[0];
@@ -126,26 +109,21 @@ document.addEventListener('DOMContentLoaded', () => {
         return false;
     }
 
-    // Manual refresh button functionality
     const refreshBtn = document.getElementById('refresh-btn');
     refreshBtn.addEventListener('click', () => refreshUserData(true));
 
-    // Auto-refresh functionality - every 5 seconds
     function startAutoRefresh() {
-        // Clear any existing interval
         if (autoRefreshInterval) {
             clearInterval(autoRefreshInterval);
         }
         
-        // Set up new interval for auto-refresh every 5 seconds
         autoRefreshInterval = setInterval(() => {
-            refreshUserData(false); // false = don't show loading indicator
+            refreshUserData(false); 
         }, 5000);
         
         console.log('Auto-refresh started - updating every 5 seconds');
     }
 
-    // Stop auto-refresh functionality
     function stopAutoRefresh() {
         if (autoRefreshInterval) {
             clearInterval(autoRefreshInterval);
@@ -154,10 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Start auto-refresh when component loads
     startAutoRefresh();
-
-    // Create logout confirmation modal
     function createLogoutModal() {
         const modalHtml = `
             <div id="logout-modal" class="modal">
@@ -181,11 +156,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const cancelBtn = document.getElementById('cancel-logout');
 
         confirmBtn.addEventListener('click', () => {
-            // Clear all session-related data
-            window.SessionService.clear(); // Clears current user
-            localStorage.clear(); // Additional safeguard to clear all local storage
+            window.SessionService.clear(); 
+            localStorage.clear(); 
             
-            // Redirect to login page with absolute path
             window.location.href = '/pages/login/login.component.html';
         });
 
@@ -193,14 +166,12 @@ document.addEventListener('DOMContentLoaded', () => {
             modal.remove();
         });
 
-        // Close modal if clicked outside
         modal.addEventListener('click', (e) => {
             if (e.target === modal) {
                 modal.remove();
             }
         });
 
-        // Add some basic CSS for the modal
         const style = document.createElement('style');
         style.textContent = `
             .modal {
@@ -251,12 +222,10 @@ document.addEventListener('DOMContentLoaded', () => {
         document.head.appendChild(style);
     }
 
-    // 12. Função de logout
     window.logout = function() {
         createLogoutModal();
     }
 
-    // Attach logout event to button
     const logoutBtn = document.getElementById('logout-btn');
     if (logoutBtn) {
         logoutBtn.addEventListener('click', window.logout);
@@ -351,20 +320,17 @@ document.addEventListener('DOMContentLoaded', () => {
         refundAmountInput.focus();
     }
 
-
-    // Load transaction history
     function loadTransactionHistory(historyData = null) {
         const transactionsList = document.getElementById('transactions-list');
         const history = historyData || guestData.historico;
         
         if (history && history.length > 0) {
-            transactionsList.innerHTML = ''; // Clear existing content
+            transactionsList.innerHTML = ''; 
             
             history.forEach(transaction => {
                 const li = document.createElement('li');
                 li.className = 'transaction-item';
                 
-                // Format date
                 const date = new Date(transaction.Dt_Transacao);
                 const formattedDate = date.toLocaleDateString('pt-BR', {
                     day: '2-digit',
@@ -374,13 +340,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     minute: '2-digit'
                 });
                 
-                // Determine transaction type and icon
                 const isCredit = transaction.Tipo_Operacao.toLowerCase() === 'credito';
                 const icon = isCredit ? '💰' : '🛒';
                 const typeClass = isCredit ? 'credit' : 'debit';
                 const sign = isCredit ? '+' : '-';
                 
-                // Get product name or operation description
                 const description = transaction.Produto || (isCredit ? 'Crédito adicionado' : 'Débito realizado');
                 
                 li.innerHTML = `
@@ -407,28 +371,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
     
-    // Initial load of transaction history
     loadTransactionHistory();
-
-    // Cleanup when page is about to unload
     window.addEventListener('beforeunload', () => {
         stopAutoRefresh();
     });
-
-    // Cleanup when page visibility changes (user switches tabs/apps)
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
-            // Page is hidden, stop auto-refresh to save resources
             stopAutoRefresh();
         } else {
-            // Page is visible again, restart auto-refresh
             startAutoRefresh();
-            // Immediately refresh data when coming back
             refreshUserData(false);
         }
     });
-
-    // Cleanup when user navigates away (for SPA behavior)
     window.addEventListener('pagehide', () => {
         stopAutoRefresh();
     });

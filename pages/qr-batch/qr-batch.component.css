@@ -184,7 +184,6 @@ body {
     border-radius: 3px;
     background: #e2e8f0;
     outline: none;
-    -webkit-appearance: none;
 }
 
 .control-group input[type="range"]::-webkit-slider-thumb {

@@ -12,7 +12,8 @@ class ScannerComponent {
             html5QrCode: null,
             currentGuestId: null,
             currentGuestData: null,
-            attendant: null
+            attendant: null,
+            currentGuid: null // Track the GUID for operations
         };
         this.initializeComponent();
     }
@@ -204,6 +205,7 @@ class ScannerComponent {
                         // GUID already exists, process directly with the linked phone
                         this.state.currentGuestData = existingGuidData;
                         this.state.currentGuestId = existingGuidData.telefone;
+                        this.state.currentGuid = decodedText; // Store the GUID
                         this.toggleSections();
                         this.displayGuestInfo(existingGuidData);
                         this.showMessage('Cartão físico encontrado!', 'success');
@@ -288,6 +290,9 @@ class ScannerComponent {
         try {
             this.toggleSections();
             this.showLoadingState();
+            
+            // Store the GUID for later use
+            this.state.currentGuid = guid;
             
             // Always ask for phone number when GUID is scanned
             this.showPhoneInputModal(guid);
@@ -585,6 +590,7 @@ class ScannerComponent {
             if (userData) {
                 this.state.currentGuestData = userData;
                 this.state.currentGuestId = userData.telefone;
+                this.state.currentGuid = guid; // Store the GUID
                 this.displayGuestInfo(userData);
                 this.showMessage('Cartão físico vinculado com sucesso!', 'success');
             } else {
@@ -672,7 +678,8 @@ class ScannerComponent {
                 const result = await window.ApiService.creditBalance(
                     this.state.currentGuestData.telefone, 
                     creditAmount, 
-                    this.state.attendant.atendente_id || this.state.attendant.Id
+                    this.state.attendant.atendente_id || this.state.attendant.Id,
+                    this.state.currentGuid // Pass GUID if available
                 );
 
                 this.showMessage('Saldo creditado com sucesso', 'success');
@@ -693,6 +700,7 @@ class ScannerComponent {
         // Reset state variables
         this.state.currentGuestId = null;
         this.state.currentGuestData = null;
+        this.state.currentGuid = null; // Reset GUID as well
 
         // Show scanner section and hide operation section
         document.getElementById('scanner-section').classList.remove('hidden');
@@ -969,7 +977,8 @@ class ScannerComponent {
                         this.state.currentGuestData.telefone, 
                         product.price, 
                         product.name,
-                        this.state.attendant.atendente_id || this.state.attendant.Id
+                        this.state.attendant.atendente_id || this.state.attendant.Id,
+                        this.state.currentGuid // Pass GUID if available
                     );
                 }
 
@@ -1209,7 +1218,8 @@ class ScannerComponent {
                 this.state.currentGuestData.telefone,
                 refundAmount,
                 this.state.attendant.atendente_id || this.state.attendant.Id,
-                refundReason
+                refundReason,
+                this.state.currentGuid // Pass GUID if available
             );
 
             this.showMessage('Extorno processado com sucesso', 'success');

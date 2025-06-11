@@ -6,7 +6,6 @@
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
-/* Body Background - Mobile First */
 body {
     background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
     min-height: 100vh;
@@ -16,9 +15,7 @@ body {
     align-items: center;
 }
 
-/* Container Principal - Mobile First */
 .login-container {
-    /* Mobile: tela cheia */
     width: 100vw;
     height: 100vh;
     margin: 0;

@@ -28,50 +28,71 @@ class ApiService {
         return this._handleResponse(response);
     }
     
-    static async creditBalance(telefone, valor, atendente_id) {
+    static async creditBalance(telefone, valor, atendente_id, guuid = null) {
+        const requestBody = {
+            telefone,
+            valor,
+            atendente_id
+        };
+        
+        // Add GUID if provided
+        if (guuid) {
+            requestBody.guuid = guuid;
+        }
+        
         const response = await fetch(`${window.CONFIG.API.BASE_URL}${window.CONFIG.API.ENDPOINTS.CREDIT}`, {
             method: 'POST',
             headers: {
                 'x-api-key': window.CONFIG.API.API_KEY
             },
-            body: JSON.stringify({
-                telefone,
-                valor,
-                atendente_id
-            })
+            body: JSON.stringify(requestBody)
         });
         return this._handleResponse(response);
     }
     
-    static async debitBalance(telefone, valor, produto, atendente_id) {
+    static async debitBalance(telefone, valor, produto, atendente_id, guuid = null) {
+        const requestBody = {
+            telefone,
+            valor,
+            produto,
+            atendente_id
+        };
+        
+        // Add GUID if provided
+        if (guuid) {
+            requestBody.guuid = guuid;
+        }
+        
         const response = await fetch(`${window.CONFIG.API.BASE_URL}${window.CONFIG.API.ENDPOINTS.DEBIT}`, {
             method: 'POST',
             headers: {
                 'x-api-key': window.CONFIG.API.API_KEY
             },
-            body: JSON.stringify({
-                telefone,
-                valor,
-                produto,
-                atendente_id
-            })
+            body: JSON.stringify(requestBody)
         });
         return this._handleResponse(response);
     }
     
-    static async refundBalance(telefone, valor, atendente_id, motivo = 'Extorno solicitado') {
+    static async refundBalance(telefone, valor, atendente_id, motivo = 'Extorno solicitado', guuid = null) {
+        const requestBody = {
+            telefone: parseInt(telefone, 10),  // <- conversão aqui
+            valor,
+            atendente_id,
+            motivo,
+            tipo_operacao: 'estorno'
+        };
+        
+        // Add GUID if provided
+        if (guuid) {
+            requestBody.guuid = guuid;
+        }
+        
         const response = await fetch(`${window.CONFIG.API.BASE_URL}${window.CONFIG.API.ENDPOINTS.REFUND}`, {
             method: 'POST',
             headers: {
                 'x-api-key': window.CONFIG.API.API_KEY
             },
-            body: JSON.stringify({
-                telefone: parseInt(telefone, 10),  // <- conversão aqui
-                valor,
-                atendente_id,
-                motivo,
-                tipo_operacao: 'estorno'
-            })
+            body: JSON.stringify(requestBody)
         });
         return this._handleResponse(response);
     }

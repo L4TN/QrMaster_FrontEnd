@@ -205,7 +205,6 @@ class DashboardComponent {
     createRefundReasonsChart() {
         const ctx = document.getElementById('refundReasonsChart').getContext('2d');
         
-        // Include both transactions with Tipo_Operacao === 'estorno' and those without Tipo_Operacao but with Motivo
         const refunds = this.transactionData.filter(t => 
             t.Tipo_Operacao === 'estorno' || (!t.Tipo_Operacao && t.Motivo)
         );
@@ -300,7 +299,6 @@ class DashboardComponent {
         const tbody = document.getElementById('transactions-tbody');
         tbody.innerHTML = '';
 
-        // Show last 20 transactions, sorted by date (newest first)
         const recentTransactions = this.transactionData
             .sort((a, b) => new Date(b.Dt_Transacao) - new Date(a.Dt_Transacao))
             .slice(0, 20);
@@ -311,7 +309,6 @@ class DashboardComponent {
             const date = new Date(transaction.Dt_Transacao);
             const formattedDate = date.toLocaleDateString('pt-BR') + ' ' + date.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
             
-            // Handle transactions without Tipo_Operacao but with Motivo (these are estornos)
             let operationType = transaction.Tipo_Operacao;
             if (!operationType && transaction.Motivo) {
                 operationType = 'estorno';
@@ -358,7 +355,6 @@ class DashboardComponent {
     }
 }
 
-// Initialize dashboard when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
     new DashboardComponent();
 });
