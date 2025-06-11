@@ -12,6 +12,7 @@ class LoginComponent {
     }
 
     init() {
+        debugger
         this.clearSession();
         this.cacheElements();
         this.setupEventListeners();
@@ -20,11 +21,13 @@ class LoginComponent {
     }
 
     clearSession() {
+        debugger
         localStorage.removeItem('currentUser');
         window.SessionService?.clear();
     }
 
     cacheElements() {
+        debugger
         const ids = ['qr-scanner-btn', 'phone-input', 'login-btn', 'error-message', 'error-text', 'loading-indicator'];
         ids.forEach(id => {
             this.elements[id.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = document.getElementById(id);
@@ -32,10 +35,12 @@ class LoginComponent {
     }
 
     setupPhoneMask() {
+        debugger
         $('#phone-input').mask('(00) 90000-0000', { placeholder: '(11) 99999-9999' });
     }
 
     setupEventListeners() {
+        debugger
         this.elements.qrScannerBtn?.addEventListener('click', () => this.handleQrScanner());
         this.elements.loginBtn.addEventListener('click', () => this.handleLogin());
         this.elements.phoneInput.addEventListener('input', () => this.updateButtonState());
@@ -48,6 +53,7 @@ class LoginComponent {
     }
 
     async handleQrScanner() {
+        debugger
         try {
             const template = await this.loadTemplate('qr-scanner-template.html');
             document.querySelector('.login-container').innerHTML = template;
@@ -60,6 +66,7 @@ class LoginComponent {
     }
 
     async initQrScanner() {
+        
         try {
             if (typeof Html5Qrcode === 'undefined') {
                 await this.loadScript('https://unpkg.com/html5-qrcode');
@@ -85,6 +92,7 @@ class LoginComponent {
     }
 
     loadScript(src) {
+        
         return new Promise((resolve, reject) => {
             const script = document.createElement('script');
             script.src = src;
@@ -95,6 +103,7 @@ class LoginComponent {
     }
 
     async handleQrSuccess(text, scanner) {
+        
         try {
             await scanner.stop();
             
@@ -109,7 +118,7 @@ class LoginComponent {
             try {
                 const userData = await window.ApiService.getUserByPhone(null, text);
                 
-                if (userData?.telefone && userData.Tipo_Qrcode === "pre_impresso") {
+                if (userData?.telefone && (userData.tipo_qrcode === "pre_impresso" || userData.Tipo_Qrcode === "pre_impresso")) {
                     this.processUser(userData);
                 } else {
                     await this.showPhoneModal(text);
@@ -125,10 +134,12 @@ class LoginComponent {
     }
 
     isValidGuid(text) {
+        
         return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(text);
     }
 
     async showPhoneModal(guid) {
+        
         try {
             const modalHtml = await this.loadTemplate('phone-modal-template.html');
             document.body.insertAdjacentHTML('beforeend', modalHtml);
@@ -152,12 +163,14 @@ class LoginComponent {
     }
 
     async loadTemplate(name) {
+        
         const response = await fetch(`/pages/login/templates/${name}`);
         if (!response.ok) throw new Error(`Failed to load template: ${name}`);
         return response.text();
     }
 
     async handlePhoneConfirmation(guid, phoneValue, modal) {
+        
         const phone = this.cleanPhone(phoneValue);
         
         if (!this.isValidPhone(phone)) {
@@ -179,6 +192,7 @@ class LoginComponent {
     }
 
     async handleLogin() {
+        
         const phone = this.cleanPhone(this.elements.phoneInput.value);
         
         if (!this.isValidPhone(phone)) {
@@ -198,21 +212,25 @@ class LoginComponent {
     }
 
     processUser(userData) {
+        
         window.SessionService.setUser(userData);
         this.redirectUser(userData);
     }
 
     setLoadingState(loading) {
+        
         this.elements.loadingIndicator.style.display = loading ? 'block' : 'none';
         this.elements.loginBtn.disabled = loading;
         this.elements.loginBtn.textContent = loading ? 'Verificando...' : 'Acessar';
     }
 
     cleanPhone(phone) {
+        
         return phone.replace(/\D/g, '');
     }
 
     isValidPhone(phone) {
+        
         const clean = this.cleanPhone(phone);
         if (clean.length !== 11 || this.invalidPatterns.includes(clean)) return false;
         
@@ -223,6 +241,7 @@ class LoginComponent {
     }
 
     getValidationMessage(phone) {
+        
         const clean = this.cleanPhone(phone);
         
         if (!clean) return '';
@@ -241,6 +260,7 @@ class LoginComponent {
 
 
     updateButtonState() {
+        
         const input = this.elements.phoneInput.value;
         const isValid = this.isValidPhone(input);
         const message = this.getValidationMessage(input);
@@ -252,6 +272,7 @@ class LoginComponent {
     }
 
     updateInputStyle(isValid, hasInput) {
+        
         const input = this.elements.phoneInput;
         
         if (hasInput) {
@@ -266,6 +287,7 @@ class LoginComponent {
     }
 
     showError(message) {
+        
         this.elements.errorText.textContent = message;
         this.elements.errorMessage.style.display = 'flex';
         this.elements.errorMessage.classList.add('show');
@@ -275,37 +297,38 @@ class LoginComponent {
     }
 
     hideError() {
+        
         this.elements.errorMessage.classList.remove('show');
         setTimeout(() => this.elements.errorMessage.style.display = 'none', 300);
     }
 
-    redirectUser(userData) {
-        const routes = {
-            [window.CONFIG.ROLES.ADMIN]: '/pages/admin/admin.component.html',
-            [window.CONFIG.ROLES.GUEST]: '/pages/convidado/convidado.component.html',
-            [window.CONFIG.ROLES.ENTRY_ATTENDANT]: '/pages/scanner/scanner.component.html',
-            [window.CONFIG.ROLES.BOOTH_ATTENDANT]: '/pages/scanner/scanner.component.html'
-        };
+redirectUser(userData) {
+    const routes = {
+        [window.CONFIG.ROLES.ADMIN]: '/pages/admin/admin.component.html',
+        [window.CONFIG.ROLES.GUEST]: '/pages/convidado/convidado.component.html',
+        [window.CONFIG.ROLES.ENTRY_ATTENDANT]: '/pages/scanner/scanner.component.html',
+        [window.CONFIG.ROLES.BOOTH_ATTENDANT]: '/pages/scanner/scanner.component.html'
+    };
 
-        let redirectTo = null;
+    const cargo = userData.cargo?.toLowerCase() || '';
+    const tipo = userData.tipo?.toLowerCase() || '';
+    
+    let redirectTo = null;
 
-        if (userData.cargo === window.CONFIG.ROLES.ADMIN) {
-            redirectTo = routes[window.CONFIG.ROLES.ADMIN];
-        } else if ((userData.Tipo_Qrcode === 'dinamico' || userData.Tipo_Qrcode === 'pre_impresso') && 
-                   userData.tipo === window.CONFIG.ROLES.GUEST) {
-            redirectTo = routes[window.CONFIG.ROLES.GUEST];
-        } else if (routes[userData.cargo]) {
-            redirectTo = routes[userData.cargo];
-        }
-
-        if (redirectTo) {
-            window.location.href = redirectTo;
-        } else {
-            this.showError('Função de usuário não reconhecida');
-        }
+    if (cargo === window.CONFIG.ROLES.ADMIN.toLowerCase()) {
+        redirectTo = routes[window.CONFIG.ROLES.ADMIN];
+    } else if (tipo === window.CONFIG.ROLES.GUEST.toLowerCase()) {
+        redirectTo = routes[window.CONFIG.ROLES.GUEST];
+    } else if (cargo) {
+        const matchingRole = Object.keys(routes).find(role => role.toLowerCase() === cargo);
+        if (matchingRole) redirectTo = routes[matchingRole];
     }
+
+    redirectTo ? window.location.href = redirectTo : this.showError('Função de usuário não reconhecida');
+}
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    
     new LoginComponent().init();
 });

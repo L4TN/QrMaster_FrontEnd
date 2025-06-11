@@ -201,7 +201,7 @@ class ScannerComponent {
 
                     const existingGuidData = await window.ApiService.getUserByPhone(null, decodedText);
                     
-                    if (existingGuidData && existingGuidData.Tipo_Qrcode == "pre_impresso") {
+                    if (existingGuidData && (existingGuidData.tipo_qrcode === "pre_impresso" || existingGuidData.Tipo_Qrcode === "pre_impresso")) {
                         // GUID already exists, process directly with the linked phone
                         this.state.currentGuestData = existingGuidData;
                         this.state.currentGuestId = existingGuidData.telefone;
@@ -278,6 +278,7 @@ class ScannerComponent {
             }
 
             this.state.currentGuestData = guestData;
+            this.state.currentGuid = guestData.guuid || guid; // Store GUID as strong key
             this.displayGuestInfo(guestData);
         } catch (error) {
             console.error('Guest data fetch error:', error);
@@ -393,8 +394,8 @@ class ScannerComponent {
                             <div id="products-summary"></div>
                             <div class="total-section">
                                 <div class="total-display">
-                                    <span class="total-label">Total:</span>
-                                    <span class="total-value">R$ <span id="total-amount">0,00</span></span>
+                                    <div class="total-label">Total:</div>
+                                    <div class="total-value">R$ <span id="total-amount">0,00</span></div>
                                 </div>
                                 <button id="debit-selected-btn" class="debit-btn" disabled>
                                     💳 Debitar Produtos
@@ -451,17 +452,24 @@ class ScannerComponent {
     }
 
     showLoadingState() {
-        // Implement loading state logic
-        const loadingIndicator = document.createElement('div');
-        loadingIndicator.id = 'loading-indicator';
-        loadingIndicator.textContent = 'Carregando...';
-        document.body.appendChild(loadingIndicator);
+        // Remove existing loading indicator if any
+        this.hideLoadingState();
+        
+        const loadingOverlay = document.createElement('div');
+        loadingOverlay.id = 'loading-overlay';
+        loadingOverlay.innerHTML = `
+            <div class="loading-spinner">
+                <div class="spinner"></div>
+                <p class="loading-text">Processando...</p>
+            </div>
+        `;
+        document.body.appendChild(loadingOverlay);
     }
 
     hideLoadingState() {
-        const loadingIndicator = document.getElementById('loading-indicator');
-        if (loadingIndicator) {
-            loadingIndicator.remove();
+        const loadingOverlay = document.getElementById('loading-overlay');
+        if (loadingOverlay) {
+            loadingOverlay.remove();
         }
     }
 
@@ -684,7 +692,11 @@ class ScannerComponent {
 
                 this.showMessage('Saldo creditado com sucesso', 'success');
                 
-                await this.processGuestData(this.state.currentGuestData.telefone);
+                // Refresh using GUID as primary key if available
+                await this.processGuestData(
+                    this.state.currentGuid ? null : this.state.currentGuestData.telefone,
+                    this.state.currentGuid
+                );
                 
                 creditAmountInput.value = '';
             } catch (error) {
@@ -988,8 +1000,11 @@ class ScannerComponent {
                 this.clearAllSelections();
                 document.getElementById('selected-products-summary').style.display = 'none';
                 
-                // Refresh guest data
-                await this.processGuestData(this.state.currentGuestData.telefone);
+                // Refresh guest data using GUID as primary key if available
+                await this.processGuestData(
+                    this.state.currentGuid ? null : this.state.currentGuestData.telefone,
+                    this.state.currentGuid
+                );
                 
             } catch (error) {
                 console.error('Erro ao debitar produtos:', error);
@@ -1224,8 +1239,11 @@ class ScannerComponent {
 
             this.showMessage('Extorno processado com sucesso', 'success');
             
-            // Refresh guest data to show updated balance
-            await this.processGuestData(this.state.currentGuestData.telefone);
+            // Refresh guest data using GUID as primary key if available
+            await this.processGuestData(
+                this.state.currentGuid ? null : this.state.currentGuestData.telefone,
+                this.state.currentGuid
+            );
 
         } catch (error) {
             console.error('Erro ao processar extorno:', error);

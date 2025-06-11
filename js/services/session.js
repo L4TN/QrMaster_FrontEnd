@@ -1,5 +1,9 @@
 const SessionService = {
     setUser(userData) {
+        // Store GUID separately as a strong key if available
+        if (userData.guuid) {
+            localStorage.setItem('currentUserGuid', userData.guuid);
+        }
         localStorage.setItem('currentUser', JSON.stringify(userData));
     },
 
@@ -8,8 +12,13 @@ const SessionService = {
         return userData ? JSON.parse(userData) : null;
     },
 
+    getUserGuid() {
+        return localStorage.getItem('currentUserGuid');
+    },
+
     clear() {
         localStorage.removeItem('currentUser');
+        localStorage.removeItem('currentUserGuid');
     },
 
     isLoggedIn() {

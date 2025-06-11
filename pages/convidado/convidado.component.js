@@ -3,8 +3,11 @@ let guestData = null;
 let qrGenerator = null;
 
 document.addEventListener('DOMContentLoaded', () => {
+    debugger
     guestData = window.SessionService.getUser();
-    if (!guestData || window.SessionService.getUserRole() !== window.CONFIG.ROLES.GUEST) {
+    userRole = window.SessionService.getUserRole();
+
+    if (!guestData || userRole?.toLowerCase() !== window.CONFIG.ROLES.GUEST.toLowerCase()) {
         window.location.href = '/pages/login/login.component.html';
         return;
     }
@@ -38,7 +41,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 refreshBtn.classList.add('refreshing');
             }
             
-            const updatedUserData = await window.ApiService.getUserByPhone(guestData.telefone);
+            // Use GUID as primary key if available, fallback to phone
+            const userGuid = window.SessionService.getUserGuid();
+            const updatedUserData = await window.ApiService.getUserByPhone(
+                userGuid ? null : guestData.telefone, 
+                userGuid
+            );
             
             if (updatedUserData) {
                 const hasChanges = hasDataChanged(guestData, updatedUserData);
@@ -98,11 +106,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const oldLatest = oldHistory[0];
             const newLatest = newHistory[0];
             
+            // Handle both old and new field names
+            const oldDate = oldLatest.dt_transacao || oldLatest.Dt_Transacao;
+            const newDate = newLatest.dt_transacao || newLatest.Dt_Transacao;
+            const oldValue = oldLatest.valor_transacao || oldLatest.Valor_Transacao;
+            const newValue = newLatest.valor_transacao || newLatest.Valor_Transacao;
+            const oldType = oldLatest.tipo_operacao || oldLatest.Tipo_Operacao;
+            const newType = newLatest.tipo_operacao || newLatest.Tipo_Operacao;
+            const oldProduct = oldLatest.produto || oldLatest.Produto;
+            const newProduct = newLatest.produto || newLatest.Produto;
+            
             return (
-                oldLatest.Dt_Transacao !== newLatest.Dt_Transacao ||
-                oldLatest.Valor_Transacao !== newLatest.Valor_Transacao ||
-                oldLatest.Tipo_Operacao !== newLatest.Tipo_Operacao ||
-                oldLatest.Produto !== newLatest.Produto
+                oldDate !== newDate ||
+                oldValue !== newValue ||
+                oldType !== newType ||
+                oldProduct !== newProduct
             );
         }
         
@@ -331,7 +349,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const li = document.createElement('li');
                 li.className = 'transaction-item';
                 
-                const date = new Date(transaction.Dt_Transacao);
+                // Handle both old and new field names
+                const dateField = transaction.dt_transacao || transaction.Dt_Transacao;
+                const date = new Date(dateField);
                 const formattedDate = date.toLocaleDateString('pt-BR', {
                     day: '2-digit',
                     month: '2-digit',
@@ -340,12 +360,21 @@ document.addEventListener('DOMContentLoaded', () => {
                     minute: '2-digit'
                 });
                 
-                const isCredit = transaction.Tipo_Operacao.toLowerCase() === 'credito';
+                // Handle both old and new field names
+                const operationType = transaction.tipo_operacao || transaction.Tipo_Operacao;
+                const isCredit = operationType && operationType.toLowerCase() === 'credito';
                 const icon = isCredit ? '💰' : '🛒';
                 const typeClass = isCredit ? 'credit' : 'debit';
                 const sign = isCredit ? '+' : '-';
                 
-                const description = transaction.Produto || (isCredit ? 'Crédito adicionado' : 'Débito realizado');
+                // Handle both old and new field names
+                const product = transaction.produto || transaction.Produto;
+                const description = product || (isCredit ? 'Crédito adicionado' : 'Débito realizado');
+                
+                // Handle both old and new field names
+                const transactionValue = transaction.valor_transacao || transaction.Valor_Transacao;
+                const previousBalance = transaction.saldo_anterior || transaction.Saldo_Anterior;
+                const currentBalance = transaction.saldo_atual || transaction.Saldo_Atual;
                 
                 li.innerHTML = `
                     <div class="transaction-header">
@@ -355,12 +384,12 @@ document.addEventListener('DOMContentLoaded', () => {
                             <span class="transaction-date">${formattedDate}</span>
                         </div>
                         <span class="transaction-amount ${typeClass}">
-                            ${sign} ${window.formatCurrency(parseFloat(transaction.Valor_Transacao))}
+                            ${sign} ${window.formatCurrency(parseFloat(transactionValue))}
                         </span>
                     </div>
                     <div class="transaction-details">
-                        <small>Saldo anterior: ${window.formatCurrency(parseFloat(transaction.Saldo_Anterior))}</small>
-                        <small>Saldo atual: ${window.formatCurrency(parseFloat(transaction.Saldo_Atual))}</small>
+                        <small>Saldo anterior: ${window.formatCurrency(parseFloat(previousBalance))}</small>
+                        <small>Saldo atual: ${window.formatCurrency(parseFloat(currentBalance))}</small>
                     </div>
                 `;
                 
