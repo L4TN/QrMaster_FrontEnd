@@ -362,34 +362,31 @@ class ScannerComponent {
             ).join('');
 
             const productButtons = availableProducts.map(product => 
-                `<button class="product-button" 
-                         data-index="${product.index}" 
-                         data-price="${product.preco}" 
-                         data-name="${product.item}">
-                    <div class="product-button-content">
-                        <div class="product-button-info">
-                            <span class="product-button-name">${product.item}</span>
-                            <span class="product-button-price">R$ ${product.preco.toFixed(2)}</span>
-                        </div>
-                        <div class="product-button-check">
-                            <span class="check-icon">✓</span>
-                        </div>
+                `<div class="product-item" data-index="${product.index}" data-price="${product.preco}" data-name="${product.item}">
+                    <div class="product-info">
+                        <span class="product-name">${product.item}</span>
+                        <span class="product-price">R$ ${product.preco.toFixed(2)}</span>
                     </div>
-                </button>`
+                    <div class="quantity-controls">
+                        <button class="quantity-btn minus-btn" data-action="decrease">−</button>
+                        <span class="quantity-display">0</span>
+                        <button class="quantity-btn plus-btn" data-action="increase">+</button>
+                    </div>
+                </div>`
             ).join('');
 
             actionInput = `
                 <div class="debit-input-group">
-                    <label>Toque nos produtos para selecionar</label>
+                    <label style="font-size: 0.9rem; margin-bottom: 8px; display: block;">Selecione os produtos:</label>
                     <div class="input-container">
-                        <div class="products-button-grid">
+                        <div class="products-grid">
                             ${productButtons}
                         </div>
                         
                         <div id="selected-products-summary" class="selected-products-summary" style="display: none;">
                             <div class="summary-header">
-                                <h4>🛒 Produtos Selecionados</h4>
-                                <button id="clear-all-btn" class="clear-all-btn">Limpar Tudo</button>
+                                <h4>🛒 Selecionados</h4>
+                                <button id="clear-all-btn" class="clear-all-btn">Limpar</button>
                             </div>
                             <div id="products-summary"></div>
                             <div class="total-section">
@@ -398,7 +395,7 @@ class ScannerComponent {
                                     <div class="total-value">R$ <span id="total-amount">0,00</span></div>
                                 </div>
                                 <button id="debit-selected-btn" class="debit-btn" disabled>
-                                    💳 Debitar Produtos
+                                    💳 Debitar
                                 </button>
                             </div>
                         </div>
@@ -433,7 +430,7 @@ class ScannerComponent {
             setTimeout(() => {
                 const debitSelectedBtn = document.getElementById('debit-selected-btn');
                 const clearAllBtn = document.getElementById('clear-all-btn');
-                const productButtons = document.querySelectorAll('.product-button');
+                const quantityButtons = document.querySelectorAll('.quantity-btn');
                 
                 if (debitSelectedBtn) {
                     debitSelectedBtn.addEventListener('click', () => this.handleDebitSelectedProducts());
@@ -443,8 +440,11 @@ class ScannerComponent {
                     clearAllBtn.addEventListener('click', () => this.clearAllSelections());
                 }
                 
-                productButtons.forEach(button => {
-                    button.addEventListener('click', () => this.toggleProductSelection(button));
+                quantityButtons.forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        this.handleQuantityChange(button);
+                    });
                 });
             }, 100);
         }
@@ -861,47 +861,70 @@ class ScannerComponent {
         document.head.appendChild(style);
     }
 
-    toggleProductSelection(button) {
-        const productIndex = button.dataset.index;
-        const productName = button.dataset.name;
-        const productPrice = parseFloat(button.dataset.price);
-
-        // Check if product is already selected
-        const existingIndex = this.selectedProducts.findIndex(p => p.index === productIndex);
+    handleQuantityChange(button) {
+        const action = button.dataset.action;
+        const productItem = button.closest('.product-item');
+        const productIndex = productItem.dataset.index;
+        const productName = productItem.dataset.name;
+        const productPrice = parseFloat(productItem.dataset.price);
+        const quantityDisplay = productItem.querySelector('.quantity-display');
         
-        if (existingIndex >= 0) {
-            // Remove from selection
-            this.selectedProducts.splice(existingIndex, 1);
-            button.classList.remove('selected');
-            this.showMessage(`${productName} removido`, 'info');
-        } else {
-            // Add to selection
+        let currentQuantity = parseInt(quantityDisplay.textContent);
+        
+        if (action === 'increase') {
+            // Check if adding one more would exceed balance
             const currentTotal = this.calculateSelectedTotal();
             if (currentTotal + productPrice > this.state.currentGuestData.saldo) {
-                this.showMessage('Saldo insuficiente para adicionar este produto', 'warning');
+                this.showMessage('Saldo insuficiente para adicionar mais deste produto', 'warning');
                 return;
             }
-            
-            this.selectedProducts.push({
-                index: productIndex,
-                name: productName,
-                price: productPrice
-            });
-            button.classList.add('selected');
-            this.showMessage(`${productName} adicionado`, 'success');
+            currentQuantity++;
+        } else if (action === 'decrease' && currentQuantity > 0) {
+            currentQuantity--;
         }
-
+        
+        // Update display
+        quantityDisplay.textContent = currentQuantity;
+        
+        // Update selected products array
+        const existingIndex = this.selectedProducts.findIndex(p => p.index === productIndex);
+        
+        if (currentQuantity === 0) {
+            // Remove from selection if quantity is 0
+            if (existingIndex >= 0) {
+                this.selectedProducts.splice(existingIndex, 1);
+            }
+            productItem.classList.remove('selected');
+        } else {
+            // Add or update in selection
+            if (existingIndex >= 0) {
+                this.selectedProducts[existingIndex].quantity = currentQuantity;
+            } else {
+                this.selectedProducts.push({
+                    index: productIndex,
+                    name: productName,
+                    price: productPrice,
+                    quantity: currentQuantity
+                });
+            }
+            productItem.classList.add('selected');
+        }
+        
         this.updateProductsSummary();
     }
 
     calculateSelectedTotal() {
-        return this.selectedProducts.reduce((total, product) => total + product.price, 0);
+        return this.selectedProducts.reduce((total, product) => total + (product.price * product.quantity), 0);
     }
 
     clearAllSelections() {
         this.selectedProducts = [];
-        document.querySelectorAll('.product-button').forEach(button => {
-            button.classList.remove('selected');
+        document.querySelectorAll('.product-item').forEach(item => {
+            item.classList.remove('selected');
+            const quantityDisplay = item.querySelector('.quantity-display');
+            if (quantityDisplay) {
+                quantityDisplay.textContent = '0';
+            }
         });
         this.updateProductsSummary();
         this.showMessage('Todas as seleções foram removidas', 'info');
@@ -926,12 +949,13 @@ class ScannerComponent {
 
         selectedProductsSummary.style.display = 'block';
 
-        // Display selected products with remove buttons
+        // Display selected products with quantities and remove buttons
         productsSummary.innerHTML = this.selectedProducts.map((product, index) => `
             <div class="summary-product-item">
                 <div class="summary-product-info">
                     <span class="summary-product-name">${product.name}</span>
-                    <span class="summary-product-price">R$ ${product.price.toFixed(2)}</span>
+                    <span class="summary-product-quantity">Qtd: ${product.quantity}</span>
+                    <span class="summary-product-price">R$ ${(product.price * product.quantity).toFixed(2)}</span>
                 </div>
                 <button class="remove-product-btn" onclick="window.scannerComponent.removeProductFromSummary(${index})">
                     ✕
@@ -955,10 +979,14 @@ class ScannerComponent {
             const removedProduct = this.selectedProducts[index];
             this.selectedProducts.splice(index, 1);
             
-            // Update button visual state
-            const productButton = document.querySelector(`[data-index="${removedProduct.index}"]`);
-            if (productButton) {
-                productButton.classList.remove('selected');
+            // Update product item visual state and quantity
+            const productItem = document.querySelector(`[data-index="${removedProduct.index}"]`);
+            if (productItem) {
+                productItem.classList.remove('selected');
+                const quantityDisplay = productItem.querySelector('.quantity-display');
+                if (quantityDisplay) {
+                    quantityDisplay.textContent = '0';
+                }
             }
             
             this.updateProductsSummary();
@@ -983,15 +1011,17 @@ class ScannerComponent {
             try {
                 this.showLoadingState();
                 
-                // Process each product debit sequentially
+                // Process each product debit sequentially, handling quantities
                 for (const product of this.selectedProducts) {
-                    await window.ApiService.debitBalance(
-                        this.state.currentGuestData.telefone, 
-                        product.price, 
-                        product.name,
-                        this.state.attendant.atendente_id || this.state.attendant.Id,
-                        this.state.currentGuid // Pass GUID if available
-                    );
+                    for (let i = 0; i < product.quantity; i++) {
+                        await window.ApiService.debitBalance(
+                            this.state.currentGuestData.telefone, 
+                            product.price, 
+                            product.name,
+                            this.state.attendant.atendente_id || this.state.attendant.Id,
+                            this.state.currentGuid // Pass GUID if available
+                        );
+                    }
                 }
 
                 this.showMessage(`${this.selectedProducts.length} produtos debitados com sucesso`, 'success');
@@ -1023,7 +1053,7 @@ class ScannerComponent {
         }
 
         const productsList = products.map(p => 
-            `<div class="product-line">• ${p.name} - R$ ${p.price.toFixed(2)}</div>`
+            `<div class="product-line">• ${p.name} (${p.quantity}x) - R$ ${(p.price * p.quantity).toFixed(2)}</div>`
         ).join('');
         
         const modalHtml = `
