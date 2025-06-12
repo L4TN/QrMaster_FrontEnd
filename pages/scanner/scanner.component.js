@@ -252,11 +252,13 @@ class ScannerComponent {
 
     parseMoneyInput(value) {
         if (!value) return 0;
+        // Handle Brazilian currency format: R$ 1.234,56
         return parseFloat(
             value
                 .replace('R$', '')
-                .replace(/\./g, '')
-                .replace(',', '.')
+                .replace(/\s/g, '') // Remove spaces
+                .replace(/\./g, '') // Remove thousand separators
+                .replace(',', '.') // Convert decimal comma to dot
         );
     }
 
@@ -1167,7 +1169,7 @@ class ScannerComponent {
                 <div class="modal-content">
                     <h2>💸 Solicitar Extorno</h2>
                     <p><strong>Telefone do Convidado:</strong> ${this.formatPhone(this.state.currentGuestData.telefone)}</p>
-                    <p><strong>Saldo Atual:</strong> R$ ${this.state.currentGuestData.saldo.toFixed(2)}</p>
+                    <p><strong>Saldo Atual:</strong> R$ ${this.state.currentGuestData.saldo.toFixed(2).replace('.', ',')}</p>
                     
                     <div class="input-group">
                         <label for="refund-amount-modal">Valor do Extorno</label>
@@ -1217,6 +1219,14 @@ class ScannerComponent {
         modal.addEventListener('click', (e) => {
             if (e.target === modal) modal.remove();
         });
+
+        // Setup currency mask for refund amount input
+        if (typeof $ !== 'undefined') {
+            $('#refund-amount-modal').mask('000.000.000.000.000,00', {
+                reverse: true,
+                placeholder: "R$ 0,00"
+            });
+        }
 
         // Focus on amount input
         refundAmountInput.focus();
