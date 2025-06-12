@@ -15,6 +15,10 @@ class ScannerComponent {
             attendant: null,
             currentGuid: null // Track the GUID for operations
         };
+        this.scanErrorCount = 0;
+        this.lastErrorTime = 0;
+        this.errorThrottleMs = 1000; // Minimum time between error messages
+        this.maxConsecutiveErrors = 5; // Max errors before pausing scanner
         this.initializeComponent();
     }
 
@@ -191,6 +195,9 @@ class ScannerComponent {
 
     async handleScanSuccess(decodedText) {
         try {
+            // Reset error count on successful scan
+            this.scanErrorCount = 0;
+            
             await this.state.html5QrCode.stop();
             
             // Check if it's a GUID or phone number
@@ -237,7 +244,23 @@ class ScannerComponent {
 
 
     handleScanError(error) {
+        const now = Date.now();
+        
+        // Throttle error messages to prevent spam
+        if (now - this.lastErrorTime < this.errorThrottleMs) {
+            return;
+        }
+        
+        this.lastErrorTime = now;
+        this.scanErrorCount++;
+        
         console.warn('Scanner error:', error);
+        
+        // If too many consecutive errors, pause the scanner temporarily
+        if (this.scanErrorCount >= this.maxConsecutiveErrors) {
+            console.warn('Too many scan errors, pausing scanner temporarily');
+            this.pauseScannerTemporarily();
+        }
     }
 
     isValidPhone(phone) {
@@ -638,7 +661,70 @@ class ScannerComponent {
         return icons[type] || 'ℹ️';
     }
 
+    pauseScannerTemporarily() {
+        if (this.state.html5QrCode) {
+            try {
+                this.state.html5QrCode.stop().then(() => {
+                    // Update scanner status to show it's paused
+                    const scannerStatus = document.getElementById('scanner-status');
+                    if (scannerStatus) {
+                        scannerStatus.innerHTML = `
+                            <div style="text-align: center; padding: 20px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; margin: 10px;">
+                                <p style="color: #dc2626; font-weight: bold; margin-bottom: 15px;">⚠️ Scanner pausado devido a muitos erros de leitura</p>
+                                <p style="color: #6b7280; margin-bottom: 15px; font-size: 0.9rem;">
+                                    Se o problema persistir, recomendamos recarregar a página para reiniciar completamente o scanner.
+                                </p>
+                                <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                                    <button id="resume-scanner-btn" class="btn-primary" style="padding: 8px 16px; font-size: 0.9rem;">
+                                        🔄 Tentar Novamente
+                                    </button>
+                                    <button id="reload-page-btn" class="btn-secondary" style="padding: 8px 16px; font-size: 0.9rem; background: #6b7280; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                                        🔄 Recarregar Página
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                        
+                        const resumeBtn = document.getElementById('resume-scanner-btn');
+                        const reloadBtn = document.getElementById('reload-page-btn');
+                        
+                        if (resumeBtn) {
+                            resumeBtn.addEventListener('click', () => {
+                                this.scanErrorCount = 0;
+                                this.lastErrorTime = 0;
+                                this.initScanner();
+                            });
+                        }
+                        
+                        if (reloadBtn) {
+                            reloadBtn.addEventListener('click', () => {
+                                window.location.reload();
+                            });
+                        }
+                    }
+                }).catch(error => {
+                    console.error('Error stopping scanner during pause:', error);
+                });
+            } catch (error) {
+                console.error('Error pausing scanner:', error);
+            }
+        }
+        
+        // Auto-resume after 5 seconds
+        setTimeout(() => {
+            if (this.scanErrorCount >= this.maxConsecutiveErrors) {
+                this.scanErrorCount = 0;
+                this.lastErrorTime = 0;
+                this.initScanner();
+            }
+        }, 5000);
+    }
+
     restartScanner() {
+        // Reset error tracking when manually restarting
+        this.scanErrorCount = 0;
+        this.lastErrorTime = 0;
+        
         document.getElementById('scanner-section').classList.remove('hidden');
         document.getElementById('operation-section').classList.add('hidden');
         
@@ -715,6 +801,10 @@ class ScannerComponent {
         this.state.currentGuestId = null;
         this.state.currentGuestData = null;
         this.state.currentGuid = null; // Reset GUID as well
+        
+        // Reset error tracking
+        this.scanErrorCount = 0;
+        this.lastErrorTime = 0;
 
         // Show scanner section and hide operation section
         document.getElementById('scanner-section').classList.remove('hidden');
