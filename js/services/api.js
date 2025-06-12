@@ -137,6 +137,16 @@ class ApiService {
         });
         return this._handleResponse(response);
     }
+
+    static async getProductsStock() {
+        const response = await fetch(`${window.CONFIG.API.BASE_URL}${window.CONFIG.API.ENDPOINTS.PRODUCTS}`, {
+            method: 'GET',
+            headers: {
+                'x-api-key': window.CONFIG.API.API_KEY
+            }
+        });
+        return this._handleResponse(response);
+    }
     
     static async createBatchQrCodes(guuids) {
         const response = await fetch(`${window.CONFIG.API.BASE_URL}/qrbatch`, {

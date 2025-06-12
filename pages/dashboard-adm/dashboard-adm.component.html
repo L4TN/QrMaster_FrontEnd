@@ -74,6 +74,10 @@
                     <canvas id="dailyVolumeChart"></canvas>
                 </div>
                 <div class="chart-container">
+                    <h3>Estoque de Produtos</h3>
+                    <canvas id="stockChart"></canvas>
+                </div>
+                <div class="chart-container">
                     <h3>Top Motivos de Estorno</h3>
                     <canvas id="refundReasonsChart"></canvas>
                 </div>
@@ -83,9 +87,32 @@
                 </div>
             </div>
 
+            <!-- Products Table -->
+            <div class="table-section">
+                <h3>📦 Relatório de Produtos</h3>
+                <div class="table-container">
+                    <table id="products-table" class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>Produto</th>
+                                <th>Preço</th>
+                                <th>Estoque Inicial</th>
+                                <th>Vendidos</th>
+                                <th>Restante</th>
+                                <th>% Vendido</th>
+                                <th>Receita Total</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="products-tbody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <!-- Recent Transactions Table -->
             <div class="table-section">
-                <h3>Transações Recentes</h3>
+                <h3>📋 Transações Recentes</h3>
                 <div class="table-container">
                     <table id="transactions-table">
                         <thead>
@@ -112,9 +139,7 @@
     </div>
 
     <script src="dashboard-adm.component.js"></script>
-    <script src="/js/config.js"></script>
     <script src="/js/utils.js"></script>
     <script src="/js/services/session.js"></script>
-    <script src="/js/services/api.js"></script>
 </body>
 </html>

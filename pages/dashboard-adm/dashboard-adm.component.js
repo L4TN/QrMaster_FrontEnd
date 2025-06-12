@@ -1,6 +1,7 @@
 class DashboardComponent {
     constructor() {
         this.transactionData = [];
+        this.stockData = [];
         this.charts = {};
         this.init();
     }
@@ -35,11 +36,16 @@ class DashboardComponent {
     async loadDashboardData() {
         try {
             this.showLoading();
-            const response = await window.ApiService.getDashboard();
             
-            if (response.success && response.transacoes) {
+            // Load both dashboard and stock data
+            const [dashboardResponse, stockResponse] = await Promise.all([
+                window.ApiService.getDashboard(),
+                window.ApiService.getProductsStock()
+            ]);
+            
+            if (dashboardResponse.success && dashboardResponse.transacoes) {
                 // Filter out incomplete transactions
-                this.transactionData = response.transacoes.filter(transaction => {
+                this.transactionData = dashboardResponse.transacoes.filter(transaction => {
                     return transaction.Dt_Transacao && 
                            transaction.Valor_Transacao !== undefined && 
                            transaction.Telefone && 
@@ -48,8 +54,20 @@ class DashboardComponent {
                            transaction.Guuid.length > 10; // Valid GUID should be longer than 10 chars
                 });
                 
+                // Process stock data - handle both direct array and wrapped response
+                if (stockResponse) {
+                    if (stockResponse.success && stockResponse.data) {
+                        this.stockData = stockResponse.data;
+                    } else if (Array.isArray(stockResponse)) {
+                        this.stockData = stockResponse;
+                    } else {
+                        this.stockData = [];
+                    }
+                }
+                
                 this.updateSummaryCards();
                 this.createCharts();
+                this.populateProductsTable();
                 this.populateTransactionsTable();
                 this.showDashboard();
             } else {
@@ -103,6 +121,7 @@ class DashboardComponent {
     createCharts() {
         this.createTransactionTypeChart();
         this.createDailyVolumeChart();
+        this.createStockChart();
         this.createRefundReasonsChart();
         this.createHourlyChart();
     }
@@ -202,6 +221,148 @@ class DashboardComponent {
         });
     }
 
+    createStockChart() {
+        const ctx = document.getElementById('stockChart').getContext('2d');
+        
+        // Debug: Log stock data to console
+        console.log('Stock data received:', this.stockData);
+        
+        // Calculate consumed products from transaction history
+        const consumedProducts = this.transactionData
+            .filter(transaction => transaction.Tipo_Operacao === 'debito' && transaction.Produto)
+            .reduce((acc, transaction) => {
+                // Find product in CARDAPIO by name
+                const product = window.CONFIG.CARDAPIO.find(p => p.item === transaction.Produto);
+                if (product) {
+                    acc[product.index] = (acc[product.index] || 0) + 1;
+                }
+                return acc;
+            }, {});
+
+        // Prepare chart data by correlating stock data with CARDAPIO
+        const labels = [];
+        const stockQuantities = [];
+        const consumedQuantities = [];
+        const remainingQuantities = [];
+
+        // Check if we have stock data
+        if (!this.stockData || this.stockData.length === 0) {
+            // Show message if no stock data
+            ctx.font = '16px Arial';
+            ctx.fillStyle = '#6b7280';
+            ctx.textAlign = 'center';
+            ctx.fillText('Nenhum dado de estoque disponível', ctx.canvas.width / 2, ctx.canvas.height / 2);
+            return;
+        }
+
+        // Process stock data
+        this.stockData.forEach(stockItem => {
+            const productIndex = parseInt(stockItem.Index);
+            const stockQty = parseInt(stockItem.Qnt) || 0;
+            const consumedQty = consumedProducts[productIndex] || 0;
+            const remainingQty = Math.max(0, stockQty - consumedQty);
+
+            // Find product name from CARDAPIO
+            const product = window.CONFIG.CARDAPIO.find(p => p.index === productIndex);
+            if (product) {
+                labels.push(product.item.length > 15 ? product.item.substring(0, 15) + '...' : product.item);
+                stockQuantities.push(stockQty);
+                consumedQuantities.push(consumedQty);
+                remainingQuantities.push(remainingQty);
+            } else {
+                // Show products even if not in CARDAPIO
+                labels.push(`Produto ${productIndex}`);
+                stockQuantities.push(stockQty);
+                consumedQuantities.push(consumedQty);
+                remainingQuantities.push(remainingQty);
+            }
+        });
+
+        // Debug: Log processed data
+        console.log('Chart data:', { labels, stockQuantities, consumedQuantities, remainingQuantities });
+
+        this.charts.stock = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Estoque Inicial',
+                        data: stockQuantities,
+                        backgroundColor: 'rgba(34, 197, 94, 0.7)',
+                        borderColor: '#22c55e',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Consumido',
+                        data: consumedQuantities,
+                        backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                        borderColor: '#ef4444',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Restante',
+                        data: remainingQuantities,
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                        borderColor: '#3b82f6',
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        ticks: {
+                            maxRotation: 45,
+                            minRotation: 45,
+                            font: {
+                                size: 10
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: Math.max(1, Math.max(...stockQuantities) / 20) // Dynamic step size
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            padding: 15,
+                            usePointStyle: true,
+                            font: {
+                                size: 11
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const datasetLabel = context.dataset.label;
+                                const value = context.parsed.y;
+                                return `${datasetLabel}: ${value}`;
+                            },
+                            afterLabel: function(context) {
+                                if (context.datasetIndex === 2) { // Remaining stock
+                                    const stockQty = stockQuantities[context.dataIndex];
+                                    const consumedQty = consumedQuantities[context.dataIndex];
+                                    const percentage = stockQty > 0 ? ((stockQty - consumedQty) / stockQty * 100).toFixed(1) : 0;
+                                    return `${percentage}% do estoque inicial`;
+                                }
+                                return '';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     createRefundReasonsChart() {
         const ctx = document.getElementById('refundReasonsChart').getContext('2d');
         
@@ -292,6 +453,126 @@ class DashboardComponent {
                     }
                 }
             }
+        });
+    }
+
+    populateProductsTable() {
+        const tbody = document.getElementById('products-tbody');
+        tbody.innerHTML = '';
+
+        // Calculate consumed products from transaction history
+        const consumedProducts = this.transactionData
+            .filter(transaction => transaction.Tipo_Operacao === 'debito' && transaction.Produto)
+            .reduce((acc, transaction) => {
+                const product = window.CONFIG.CARDAPIO.find(p => p.item === transaction.Produto);
+                if (product) {
+                    acc[product.index] = (acc[product.index] || 0) + 1;
+                }
+                return acc;
+            }, {});
+
+        // Create product data array combining CARDAPIO with stock and sales data
+        const productData = [];
+        
+        // Process each product in CARDAPIO
+        window.CONFIG.CARDAPIO.forEach(product => {
+            const stockItem = this.stockData.find(s => parseInt(s.Index) === product.index);
+            const initialStock = stockItem ? parseInt(stockItem.Qnt) || 0 : 0;
+            const sold = consumedProducts[product.index] || 0;
+            const remaining = Math.max(0, initialStock - sold);
+            const soldPercentage = initialStock > 0 ? (sold / initialStock * 100) : 0;
+            const revenue = sold * product.preco;
+
+            productData.push({
+                name: product.item,
+                price: product.preco,
+                initialStock,
+                sold,
+                remaining,
+                soldPercentage,
+                revenue
+            });
+        });
+
+        // Sort by revenue (highest first)
+        productData.sort((a, b) => b.revenue - a.revenue);
+
+        productData.forEach(product => {
+            const row = document.createElement('tr');
+            
+            // Determine stock status
+            let stockStatus, stockClass;
+            if (product.remaining === 0) {
+                stockStatus = 'Esgotado';
+                stockClass = 'stock-out';
+            } else if (product.soldPercentage >= 80) {
+                stockStatus = 'Crítico';
+                stockClass = 'stock-low';
+            } else if (product.soldPercentage >= 50) {
+                stockStatus = 'Médio';
+                stockClass = 'stock-medium';
+            } else {
+                stockStatus = 'Alto';
+                stockClass = 'stock-high';
+            }
+
+            // Determine overall status
+            let statusClass, statusText;
+            if (product.soldPercentage >= 80) {
+                statusClass = 'status-excellent';
+                statusText = 'Excelente';
+            } else if (product.soldPercentage >= 50) {
+                statusClass = 'status-good';
+                statusText = 'Bom';
+            } else if (product.soldPercentage >= 20) {
+                statusClass = 'status-warning';
+                statusText = 'Regular';
+            } else {
+                statusClass = 'status-critical';
+                statusText = 'Baixo';
+            }
+
+            // Color for percentage bar
+            let barColor;
+            if (product.soldPercentage >= 80) barColor = '#059669';
+            else if (product.soldPercentage >= 50) barColor = '#0891b2';
+            else if (product.soldPercentage >= 20) barColor = '#d97706';
+            else barColor = '#dc2626';
+
+            row.innerHTML = `
+                <td>
+                    <div class="product-name">${product.name}</div>
+                </td>
+                <td>
+                    <div class="product-price">${this.formatCurrency(product.price)}</div>
+                </td>
+                <td>
+                    <strong>${product.initialStock}</strong>
+                </td>
+                <td>
+                    <strong style="color: #dc2626;">${product.sold}</strong>
+                </td>
+                <td>
+                    <span class="stock-badge ${stockClass}">${product.remaining}</span>
+                </td>
+                <td>
+                    <div class="percentage-bar">
+                        <div class="percentage-fill" style="width: ${product.soldPercentage}%; background: ${barColor};"></div>
+                    </div>
+                    <div class="percentage-text">${product.soldPercentage.toFixed(1)}%</div>
+                </td>
+                <td>
+                    <div class="revenue-value">${this.formatCurrency(product.revenue)}</div>
+                </td>
+                <td>
+                    <div class="status-indicator ${statusClass}">
+                        <div class="status-icon"></div>
+                        ${statusText}
+                    </div>
+                </td>
+            `;
+            
+            tbody.appendChild(row);
         });
     }
 

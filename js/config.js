@@ -8,7 +8,8 @@ const CONFIG = {
       USER: '/usuario',         // GET ?telefone=
       CREDIT: '/creditar',        // POST
       DEBIT: '/debitar',          // POST
-      REFUND: '/estornar'         // POST
+      REFUND: '/estornar',        // POST
+      PRODUCTS: '/produtos'       // GET - stock data
     }
   },
 
