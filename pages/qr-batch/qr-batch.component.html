@@ -60,17 +60,26 @@
 
                 <div class="qr-controls">
                     <div class="control-group">
+                        <label>Tipo de Impressão:</label>
+                        <select id="printMode">
+                            <option value="card">Cartão Físico + QR Code</option>
+                            <option value="qr-only">Somente QR Codes</option>
+                        </select>
+                        <small>Escolha entre cartão completo ou apenas QR codes</small>
+                    </div>
+                    
+                    <div class="control-group">
                         <label>Modo de Posicionamento:</label>
                         <select id="positionMode">
                             <option value="manual">Manual</option>
                             <option value="auto">Automático (Quadrado Vazio)</option>
                         </select>
                     </div>
-                    
-                    <div class="status-display">
-                        <strong>Status:</strong> <span id="positionStatus">Preenchimento Completo</span><br>
-                        <small>QR Code será posicionado automaticamente</small>
-                    </div>
+                </div>
+
+                <div class="status-display">
+                    <strong>Status:</strong> <span id="positionStatus">Preenchimento Completo</span><br>
+                    <small>QR Code será posicionado automaticamente</small>
                 </div>
 
                 <div class="position-controls" id="manualControls" style="display: none;">

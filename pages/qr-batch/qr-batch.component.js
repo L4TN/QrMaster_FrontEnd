@@ -31,6 +31,7 @@ class QrBatchComponent {
         const qrSizeSlider = document.getElementById('qrSize');
         const positionMode = document.getElementById('positionMode');
         const fillMode = document.getElementById('fillMode');
+        const printMode = document.getElementById('printMode');
 
         if (backBtn) {
             backBtn.addEventListener('click', () => {
@@ -61,6 +62,10 @@ class QrBatchComponent {
         if (fillMode) {
             fillMode.addEventListener('change', () => this.updateStatusDisplay());
         }
+
+        if (printMode) {
+            printMode.addEventListener('change', () => this.togglePrintMode());
+        }
     }
 
     updateQRSizeDisplay() {
@@ -69,11 +74,14 @@ class QrBatchComponent {
     }
 
     updateStatusDisplay() {
+        const printMode = document.getElementById('printMode').value;
         const fillMode = document.getElementById('fillMode').value;
         const positionMode = document.getElementById('positionMode').value;
         const statusElement = document.getElementById('positionStatus');
         
-        if (positionMode === 'manual') {
+        if (printMode === 'qr-only') {
+            statusElement.textContent = 'Modo: Somente QR Codes';
+        } else if (positionMode === 'manual') {
             statusElement.textContent = 'Posicionamento Manual';
         } else if (fillMode === 'fill') {
             statusElement.textContent = 'Preenchimento Completo';
@@ -89,8 +97,31 @@ class QrBatchComponent {
         this.updateStatusDisplay();
     }
 
+    togglePrintMode() {
+        const printMode = document.getElementById('printMode').value;
+        const positionControls = document.querySelector('.qr-controls:nth-child(2)');
+        const manualControls = document.getElementById('manualControls');
+        const previewBtn = document.getElementById('preview-btn');
+        
+        if (printMode === 'qr-only') {
+            // Hide positioning controls for QR-only mode
+            positionControls.style.display = 'none';
+            manualControls.style.display = 'none';
+            previewBtn.style.display = 'none';
+        } else {
+            // Show positioning controls for card mode
+            positionControls.style.display = 'grid';
+            previewBtn.style.display = 'inline-block';
+            this.togglePositionMode(); // Update manual controls visibility
+        }
+        
+        this.updateStatusDisplay();
+    }
+
     async previewPositioning() {
         try {
+            const printMode = document.getElementById('printMode').value;
+            
             // Generate a sample GUID for preview
             const sampleGuid = this.generateGuid();
             
@@ -99,8 +130,13 @@ class QrBatchComponent {
             qr.addData(sampleGuid);
             qr.make();
             
-            // Generate preview card
-            const previewCanvas = await this.generateCardWithQR(sampleGuid, qr);
+            // Generate preview based on print mode
+            let previewCanvas;
+            if (printMode === 'qr-only') {
+                previewCanvas = await this.generateQROnlyCanvas(sampleGuid, qr);
+            } else {
+                previewCanvas = await this.generateCardWithQR(sampleGuid, qr);
+            }
             
             // Show preview in a modal
             this.showPreviewModal(previewCanvas);
@@ -241,8 +277,15 @@ class QrBatchComponent {
                 const cardElement = await this.createQrCard(i + 1, guid, qr);
                 qrGrid.appendChild(cardElement);
                 
-                // Generate the final card image for PDF
-                const cardCanvas = await this.generateCardWithQR(guid, qr);
+                // Generate the final image for PDF based on print mode
+                const printMode = document.getElementById('printMode').value;
+                let cardCanvas;
+                
+                if (printMode === 'qr-only') {
+                    cardCanvas = await this.generateQROnlyCanvas(guid, qr);
+                } else {
+                    cardCanvas = await this.generateCardWithQR(guid, qr);
+                }
                 
                 // Store for PDF generation - use a safe method to get image data
                 let cardImageDataUrl;
@@ -256,14 +299,20 @@ class QrBatchComponent {
                     cleanCanvas.height = cardCanvas.height;
                     const cleanCtx = cleanCanvas.getContext('2d');
                     
-                    // Recreate the card without external images
-                    const fallbackCard = this.createFallbackCard(guid);
-                    cleanCtx.drawImage(fallbackCard, 0, 0);
-                    
-                    // Generate QR and add it
-                    const qrDataURL = await this.generateQRCode(guid, 420);
-                    const qrImg = await this.loadImage(qrDataURL);
-                    this.drawQRCodeAtPosition(cleanCtx, qrImg, cleanCanvas.width, cleanCanvas.height);
+                    if (printMode === 'qr-only') {
+                        // Recreate QR-only canvas
+                        const fallbackQR = await this.generateQROnlyCanvas(guid, qr);
+                        cleanCtx.drawImage(fallbackQR, 0, 0);
+                    } else {
+                        // Recreate the card without external images
+                        const fallbackCard = this.createFallbackCard(guid);
+                        cleanCtx.drawImage(fallbackCard, 0, 0);
+                        
+                        // Generate QR and add it
+                        const qrDataURL = await this.generateQRCode(guid, 420);
+                        const qrImg = await this.loadImage(qrDataURL);
+                        this.drawQRCodeAtPosition(cleanCtx, qrImg, cleanCanvas.width, cleanCanvas.height);
+                    }
                     
                     cardImageDataUrl = cleanCanvas.toDataURL('image/png', 1.0);
                 }
@@ -295,11 +344,19 @@ class QrBatchComponent {
     }
 
     async createQrCard(number, guid, qr) {
+        const printMode = document.getElementById('printMode').value;
         const card = document.createElement('div');
-        card.className = 'qr-card physical-card';
+        card.className = printMode === 'qr-only' ? 'qr-card qr-only-card' : 'qr-card physical-card';
         
-        // Create canvas to generate the card with QR code positioned correctly
-        const cardCanvas = await this.generateCardWithQR(guid, qr);
+        // Create canvas based on print mode
+        let cardCanvas;
+        if (printMode === 'qr-only') {
+            cardCanvas = await this.generateQROnlyCanvas(guid, qr);
+        } else {
+            cardCanvas = await this.generateCardWithQR(guid, qr);
+        }
+        
+        const cardTitle = printMode === 'qr-only' ? `QR Code #${number}` : `Cartão Festa Junina #${number}`;
         
         card.innerHTML = `
             <div class="card-preview">
@@ -307,7 +364,7 @@ class QrBatchComponent {
                 <div class="card-number-badge">#${number}</div>
             </div>
             <div class="card-info">
-                <div class="card-title">Cartão Festa Junina #${number}</div>
+                <div class="card-title">${cardTitle}</div>
                 <div class="card-guid">${guid}</div>
             </div>
         `;
@@ -556,6 +613,53 @@ class QrBatchComponent {
         return fallbackImg;
     }
 
+    async generateQROnlyCanvas(guid, qr) {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Square canvas for QR-only mode
+        canvas.width = 600;
+        canvas.height = 600;
+        
+        // White background
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Generate QR code
+        const qrSize = 400; // Large QR for good scanning
+        const qrDataURL = await this.generateQRCode(guid, qrSize);
+        const qrImg = await this.loadImage(qrDataURL);
+        
+        // Center the QR code
+        const qrX = (canvas.width - qrSize) / 2;
+        const qrY = (canvas.height - qrSize) / 2 - 30; // Slightly up to leave room for text
+        
+        // Draw QR code
+        ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+        
+        // Add GUID text below QR code
+        ctx.fillStyle = '#000000';
+        ctx.font = '16px monospace';
+        ctx.textAlign = 'center';
+        
+        // Split GUID into multiple lines for better readability
+        const guidParts = guid.split('-');
+        const line1 = guidParts.slice(0, 2).join('-');
+        const line2 = guidParts.slice(2, 4).join('-');
+        const line3 = guidParts[4];
+        
+        ctx.fillText(line1, canvas.width / 2, qrY + qrSize + 25);
+        ctx.fillText(line2, canvas.width / 2, qrY + qrSize + 45);
+        ctx.fillText(line3, canvas.width / 2, qrY + qrSize + 65);
+        
+        // Add border
+        ctx.strokeStyle = '#CCCCCC';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+        
+        return canvas;
+    }
+
     getCardImageDataUrl() {
         // This is a base64 encoded version of the card template
         // In a real application, you would convert your image to base64
@@ -630,6 +734,7 @@ class QrBatchComponent {
         }
 
         try {
+            const printMode = document.getElementById('printMode').value;
             const downloadBtn = document.getElementById('download-pdf-btn');
             downloadBtn.disabled = true;
             downloadBtn.textContent = '📄 Gerando PDF...';
@@ -642,23 +747,33 @@ class QrBatchComponent {
             const pageWidth = 210;
             const pageHeight = 297;
             
-            // Card dimensions (back to 2 per row)
-            const cardWidth = 85.6; // mm (standard credit card width)
-            const cardHeight = 53.98; // mm (standard credit card height)
-            const margin = 10;
+            let cardWidth, cardHeight, cardsPerRow, cardsPerCol, margin;
             
-            // Calculate positions for 2x4 grid
-            const cardsPerRow = 2;
-            const cardsPerCol = 4;
+            if (printMode === 'qr-only') {
+                // QR-only mode: smaller squares, more per page
+                cardWidth = 50; // mm
+                cardHeight = 50; // mm
+                cardsPerRow = 3;
+                cardsPerCol = 5;
+                margin = 8;
+            } else {
+                // Card mode: standard credit card size
+                cardWidth = 85.6; // mm (standard credit card width)
+                cardHeight = 53.98; // mm (standard credit card height)
+                cardsPerRow = 2;
+                cardsPerCol = 4;
+                margin = 10;
+            }
+            
             const totalCardsPerPage = cardsPerRow * cardsPerCol;
-            
             const startX = (pageWidth - (cardsPerRow * cardWidth + (cardsPerRow - 1) * margin)) / 2;
             const startY = (pageHeight - (cardsPerCol * cardHeight + (cardsPerCol - 1) * margin)) / 2;
 
             // Add title
             pdf.setFontSize(16);
             pdf.setFont(undefined, 'bold');
-            pdf.text('Cartões Festa Junina com QR Codes', pageWidth / 2, 15, { align: 'center' });
+            const title = printMode === 'qr-only' ? 'QR Codes Festa Junina' : 'Cartões Festa Junina com QR Codes';
+            pdf.text(title, pageWidth / 2, 15, { align: 'center' });
             
             // Add generation date
             pdf.setFontSize(10);
@@ -712,10 +827,12 @@ class QrBatchComponent {
             }
 
             // Save PDF
-            const filename = `cartoes-festa-junina-${new Date().toISOString().split('T')[0]}.pdf`;
+            const filenamePrefix = printMode === 'qr-only' ? 'qrcodes' : 'cartoes';
+            const filename = `${filenamePrefix}-festa-junina-${new Date().toISOString().split('T')[0]}.pdf`;
             pdf.save(filename);
             
-            this.showMessage('PDF com cartões físicos gerado com sucesso!', 'success');
+            const successMessage = printMode === 'qr-only' ? 'PDF com QR Codes gerado com sucesso!' : 'PDF com cartões físicos gerado com sucesso!';
+            this.showMessage(successMessage, 'success');
 
         } catch (error) {
             console.error('Error generating PDF:', error);

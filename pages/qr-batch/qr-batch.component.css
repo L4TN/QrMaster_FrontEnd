@@ -340,6 +340,17 @@ body {
     margin-bottom: 15px;
 }
 
+.qr-card.qr-only-card .card-preview {
+    position: relative;
+    width: 100%;
+    max-width: 200px;
+    margin-bottom: 15px;
+}
+
+.qr-card.qr-only-card {
+    min-height: 280px;
+}
+
 .qr-card .card-canvas {
     width: 100%;
     height: auto;
