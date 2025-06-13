@@ -17,9 +17,16 @@ class QrBatchComponent {
 
     updateGenerateButtonText() {
         const quantity = parseInt(document.getElementById('qr-quantity').value) || 8;
+        const perPage = parseInt(document.getElementById('qr-per-page').value) || 20;
         const generateBtn = document.getElementById('generate-btn');
         if (generateBtn) {
-            generateBtn.textContent = `🎫 Gerar ${quantity} QR Codes`;
+            generateBtn.textContent = `🎫 Gerar ${quantity} QR Codes (${perPage}/página)`;
+        }
+    }
+
+    updateDisplayedCards() {
+        if (this.qrCodes.length > 0) {
+            this.displayCurrentPage();
         }
     }
 
@@ -65,10 +72,12 @@ class QrBatchComponent {
 
     createDisplayCard(qrData) {
         const printMode = document.getElementById('printMode').value;
+        const showGuid = document.getElementById('show-guid').checked;
         const card = document.createElement('div');
         card.className = printMode === 'qr-only' ? 'qr-card qr-only-card' : 'qr-card physical-card';
         
         const cardTitle = printMode === 'qr-only' ? `QR Code #${qrData.number}` : `Cartão Festa Junina #${qrData.number}`;
+        const guidDisplay = showGuid ? `<div class="card-guid">${qrData.guid}</div>` : '';
         
         card.innerHTML = `
             <div class="card-preview">
@@ -77,7 +86,7 @@ class QrBatchComponent {
             </div>
             <div class="card-info">
                 <div class="card-title">${cardTitle}</div>
-                <div class="card-guid">${qrData.guid}</div>
+                ${guidDisplay}
             </div>
         `;
 
@@ -158,6 +167,16 @@ class QrBatchComponent {
 
         if (quantityInput) {
             quantityInput.addEventListener('input', () => this.updateGenerateButtonText());
+        }
+
+        const qrPerPageInput = document.getElementById('qr-per-page');
+        if (qrPerPageInput) {
+            qrPerPageInput.addEventListener('input', () => this.updateGenerateButtonText());
+        }
+
+        const showGuidCheckbox = document.getElementById('show-guid');
+        if (showGuidCheckbox) {
+            showGuidCheckbox.addEventListener('change', () => this.updateDisplayedCards());
         }
     }
 
@@ -742,20 +761,23 @@ class QrBatchComponent {
         // Draw QR code
         ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
         
-        // Add GUID text below QR code
-        ctx.fillStyle = '#000000';
-        ctx.font = '16px monospace';
-        ctx.textAlign = 'center';
-        
-        // Split GUID into multiple lines for better readability
-        const guidParts = guid.split('-');
-        const line1 = guidParts.slice(0, 2).join('-');
-        const line2 = guidParts.slice(2, 4).join('-');
-        const line3 = guidParts[4];
-        
-        ctx.fillText(line1, canvas.width / 2, qrY + qrSize + 25);
-        ctx.fillText(line2, canvas.width / 2, qrY + qrSize + 45);
-        ctx.fillText(line3, canvas.width / 2, qrY + qrSize + 65);
+        // Add GUID text below QR code (only if show-guid is checked)
+        const showGuid = document.getElementById('show-guid').checked;
+        if (showGuid) {
+            ctx.fillStyle = '#000000';
+            ctx.font = '16px monospace';
+            ctx.textAlign = 'center';
+            
+            // Split GUID into multiple lines for better readability
+            const guidParts = guid.split('-');
+            const line1 = guidParts.slice(0, 2).join('-');
+            const line2 = guidParts.slice(2, 4).join('-');
+            const line3 = guidParts[4];
+            
+            ctx.fillText(line1, canvas.width / 2, qrY + qrSize + 25);
+            ctx.fillText(line2, canvas.width / 2, qrY + qrSize + 45);
+            ctx.fillText(line3, canvas.width / 2, qrY + qrSize + 65);
+        }
         
         // Add border
         ctx.strokeStyle = '#CCCCCC';
@@ -841,117 +863,117 @@ class QrBatchComponent {
         try {
             const printMode = document.getElementById('printMode').value;
             const downloadBtn = document.getElementById('download-pdf-btn');
+            const qrPerPage = parseInt(document.getElementById('qr-per-page').value) || 20;
+            
             downloadBtn.disabled = true;
             downloadBtn.textContent = '📄 Gerando PDFs...';
 
             // A4 dimensions: 210mm x 297mm
             const pageWidth = 210;
             const pageHeight = 297;
+            const margin = 2; // Minimal margin for maximum space
             
-            let cardWidth, cardHeight, cardsPerRow, cardsPerCol, margin;
+            let cardWidth, cardHeight, cardsPerRow, cardsPerCol;
             
             if (printMode === 'qr-only') {
-                // QR-only mode: smaller squares, more per page
-                cardWidth = 50; // mm
-                cardHeight = 50; // mm
-                cardsPerRow = 3;
-                cardsPerCol = 5;
-                margin = 8;
+                // Calculate optimal grid based on qrPerPage
+                cardsPerCol = Math.ceil(Math.sqrt(qrPerPage));
+                cardsPerRow = Math.ceil(qrPerPage / cardsPerCol);
+                
+                // Calculate maximum size that fits
+                const availableWidth = pageWidth - (margin * 2);
+                const availableHeight = pageHeight - (margin * 2);
+                
+                cardWidth = Math.floor(availableWidth / cardsPerRow);
+                cardHeight = Math.floor(availableHeight / cardsPerCol);
+                
+                // Make them square (use smaller dimension)
+                const cardSize = Math.min(cardWidth, cardHeight);
+                cardWidth = cardSize;
+                cardHeight = cardSize;
             } else {
-                // Card mode: standard credit card size
-                cardWidth = 85.6; // mm (standard credit card width)
-                cardHeight = 53.98; // mm (standard credit card height)
-                cardsPerRow = 2;
-                cardsPerCol = 4;
-                margin = 10;
+                // Card mode: try to fit as many as possible while maintaining aspect ratio
+                const cardAspectRatio = 85.6 / 53.98; // Credit card ratio
+                
+                // Try different grid configurations to maximize cards
+                let bestConfig = { rows: 1, cols: 1, width: 0, height: 0 };
+                let maxCards = 0;
+                
+                for (let rows = 1; rows <= 10; rows++) {
+                    for (let cols = 1; cols <= 10; cols++) {
+                        const testWidth = (pageWidth - margin * 2) / cols;
+                        const testHeight = (pageHeight - margin * 2) / rows;
+                        
+                        // Check if this maintains aspect ratio
+                        const actualHeight = testWidth / cardAspectRatio;
+                        
+                        if (actualHeight <= testHeight && rows * cols <= qrPerPage && rows * cols > maxCards) {
+                            maxCards = rows * cols;
+                            bestConfig = { rows, cols, width: testWidth, height: actualHeight };
+                        }
+                    }
+                }
+                
+                cardsPerRow = bestConfig.cols;
+                cardsPerCol = bestConfig.rows;
+                cardWidth = bestConfig.width;
+                cardHeight = bestConfig.height;
             }
             
-            const totalCardsPerPage = cardsPerRow * cardsPerCol;
-            const startX = (pageWidth - (cardsPerRow * cardWidth + (cardsPerRow - 1) * margin)) / 2;
-            const startY = (pageHeight - (cardsPerCol * cardHeight + (cardsPerCol - 1) * margin)) / 2;
+            const totalCardsPerPage = Math.min(cardsPerRow * cardsPerCol, qrPerPage);
+            const startX = (pageWidth - (cardsPerRow * cardWidth)) / 2;
+            const startY = (pageHeight - (cardsPerCol * cardHeight)) / 2;
 
-            // Calculate number of PDFs needed (8 cards per PDF)
-            const cardsPerPdf = 8;
-            const totalPdfs = Math.ceil(this.qrCodes.length / cardsPerPdf);
+            // Calculate number of PDFs needed
+            const totalPdfs = Math.ceil(this.qrCodes.length / totalCardsPerPage);
 
             for (let pdfIndex = 0; pdfIndex < totalPdfs; pdfIndex++) {
                 const { jsPDF } = window.jspdf;
                 const pdf = new jsPDF('p', 'mm', 'a4');
                 
-                const startCardIndex = pdfIndex * cardsPerPdf;
-                const endCardIndex = Math.min(startCardIndex + cardsPerPdf, this.qrCodes.length);
+                const startCardIndex = pdfIndex * totalCardsPerPage;
+                const endCardIndex = Math.min(startCardIndex + totalCardsPerPage, this.qrCodes.length);
                 const cardsInThisPdf = endCardIndex - startCardIndex;
 
-                // Add title
-                pdf.setFontSize(16);
-                pdf.setFont(undefined, 'bold');
-                const title = printMode === 'qr-only' ? 'QR Codes Festa Junina' : 'Cartões Festa Junina com QR Codes';
-                pdf.text(title, pageWidth / 2, 15, { align: 'center' });
-                
-                // Add generation date and PDF info
-                pdf.setFontSize(10);
-                pdf.setFont(undefined, 'normal');
-                const date = new Date().toLocaleDateString('pt-BR');
-                pdf.text(`Gerado em: ${date}`, pageWidth / 2, 22, { align: 'center' });
-                pdf.text(`PDF ${pdfIndex + 1} de ${totalPdfs} - Cartões ${startCardIndex + 1} a ${endCardIndex}`, pageWidth / 2, 28, { align: 'center' });
-
-                // Process cards in batches per page within this PDF
-                for (let pageIndex = 0; pageIndex < Math.ceil(cardsInThisPdf / totalCardsPerPage); pageIndex++) {
-                    if (pageIndex > 0) {
-                        pdf.addPage();
-                    }
+                // No title, no borders - just QR codes to maximize space
+                let cardCount = 0;
+                for (let i = startCardIndex; i < endCardIndex && cardCount < totalCardsPerPage; i++) {
+                    const cardData = this.qrCodes[i];
+                    const row = Math.floor(cardCount / cardsPerRow);
+                    const col = cardCount % cardsPerRow;
                     
-                    const pageStartIndex = startCardIndex + (pageIndex * totalCardsPerPage);
-                    const pageEndIndex = Math.min(pageStartIndex + totalCardsPerPage, endCardIndex);
+                    const x = startX + col * cardWidth;
+                    const y = startY + row * cardHeight;
                     
-                    for (let i = pageStartIndex; i < pageEndIndex; i++) {
-                        const cardData = this.qrCodes[i];
-                        const cardIndex = i - pageStartIndex;
-                        const row = Math.floor(cardIndex / cardsPerRow);
-                        const col = cardIndex % cardsPerRow;
+                    // Add the complete card image with positioned QR code
+                    try {
+                        pdf.addImage(cardData.cardImageDataUrl, 'PNG', x, y, cardWidth, cardHeight);
+                    } catch (imgError) {
+                        console.warn('Could not add card image:', imgError);
+                        // Draw minimal fallback
+                        pdf.setFillColor(255, 255, 255);
+                        pdf.rect(x, y, cardWidth, cardHeight, 'F');
                         
-                        const x = startX + col * (cardWidth + margin);
-                        const y = startY + row * (cardHeight + margin);
-                        
-                        // Add the complete card image with positioned QR code
-                        try {
-                            pdf.addImage(cardData.cardImageDataUrl, 'PNG', x, y, cardWidth, cardHeight);
-                        } catch (imgError) {
-                            console.warn('Could not add card image:', imgError);
-                            // Draw fallback rectangle
-                            pdf.setFillColor(240, 240, 240);
-                            pdf.rect(x, y, cardWidth, cardHeight, 'F');
-                            pdf.setDrawColor(0, 0, 0);
-                            pdf.rect(x, y, cardWidth, cardHeight);
-                            
-                            // Add card number as fallback
-                            pdf.setFontSize(12);
-                            pdf.setFont(undefined, 'bold');
-                            pdf.text(`Cartão #${cardData.number}`, x + cardWidth/2, y + cardHeight/2, { align: 'center' });
-                            
-                            // Add GUID as fallback
-                            pdf.setFontSize(8);
-                            pdf.setFont(undefined, 'normal');
-                            const guidLines = this.splitTextToFit(cardData.guid, cardWidth - 10, pdf);
-                            guidLines.forEach((line, lineIndex) => {
-                                pdf.text(line, x + cardWidth/2, y + cardHeight/2 + 10 + (lineIndex * 5), { align: 'center' });
-                            });
-                        }
+                        // Add minimal QR placeholder
+                        pdf.setFillColor(0, 0, 0);
+                        const qrSize = Math.min(cardWidth, cardHeight) * 0.8;
+                        const qrX = x + (cardWidth - qrSize) / 2;
+                        const qrY = y + (cardHeight - qrSize) / 2;
+                        pdf.rect(qrX, qrY, qrSize, qrSize, 'F');
                     }
+                    cardCount++;
                 }
 
-                // Save PDF
-                const filenamePrefix = printMode === 'qr-only' ? 'qrcodes' : 'cartoes';
-                const filename = `${filenamePrefix}-festa-junina-${pdfIndex + 1}-de-${totalPdfs}-${new Date().toISOString().split('T')[0]}.pdf`;
+                // Save PDF with minimal filename
+                const filenamePrefix = printMode === 'qr-only' ? 'qr' : 'cards';
+                const filename = `${filenamePrefix}-${pdfIndex + 1}-${new Date().toISOString().split('T')[0]}.pdf`;
                 pdf.save(filename);
                 
                 // Small delay between downloads
-                await new Promise(resolve => setTimeout(resolve, 500));
+                await new Promise(resolve => setTimeout(resolve, 300));
             }
             
-            const successMessage = printMode === 'qr-only' ? 
-                `${totalPdfs} PDFs com QR Codes gerados com sucesso!` : 
-                `${totalPdfs} PDFs com cartões físicos gerados com sucesso!`;
+            const successMessage = `${totalPdfs} PDFs gerados (${totalCardsPerPage} QRs por página)`;
             this.showMessage(successMessage, 'success');
 
         } catch (error) {
