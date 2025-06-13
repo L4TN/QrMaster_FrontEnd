@@ -3,6 +3,9 @@ class DashboardComponent {
         this.transactionData = [];
         this.stockData = [];
         this.charts = {};
+        this.refreshInterval = null;
+        this.refreshRate = 5000; // 30 seconds
+        this.isRefreshing = false;
         this.init();
     }
 
@@ -10,6 +13,7 @@ class DashboardComponent {
         this.checkAdminAccess();
         this.setupEventListeners();
         await this.loadDashboardData();
+        this.startAutoRefresh();
     }
 
     checkAdminAccess() {
@@ -28,14 +32,42 @@ class DashboardComponent {
         const backBtn = document.getElementById('back-btn');
         if (backBtn) {
             backBtn.addEventListener('click', () => {
+                this.stopAutoRefresh();
                 window.location.href = '/pages/login/login.component.html';
             });
         }
+
+        const downloadProductsBtn = document.getElementById('download-products-pdf');
+        if (downloadProductsBtn) {
+            downloadProductsBtn.addEventListener('click', () => {
+                this.downloadProductsReport();
+            });
+        }
+
+        // Stop auto-refresh when page becomes hidden
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                this.stopAutoRefresh();
+            } else {
+                this.startAutoRefresh();
+            }
+        });
+
+        // Stop auto-refresh before page unload
+        window.addEventListener('beforeunload', () => {
+            this.stopAutoRefresh();
+        });
     }
 
-    async loadDashboardData() {
+    async loadDashboardData(isRefresh = false) {
         try {
-            this.showLoading();
+            // Don't show loading indicator for refresh operations
+            if (!isRefresh) {
+                this.showLoading();
+            } else {
+                this.isRefreshing = true;
+                this.showRefreshIndicator();
+            }
             
             // Load both dashboard and stock data
             const [dashboardResponse, stockResponse] = await Promise.all([
@@ -66,16 +98,36 @@ class DashboardComponent {
                 }
                 
                 this.updateSummaryCards();
-                this.createCharts();
+                
+                // Only recreate charts if not refreshing, otherwise just update data
+                if (!isRefresh) {
+                    this.createCharts();
+                } else {
+                    this.updateCharts();
+                }
+                
                 this.populateProductsTable();
                 this.populateTransactionsTable();
-                this.showDashboard();
+                
+                if (!isRefresh) {
+                    this.showDashboard();
+                } else {
+                    this.hideRefreshIndicator();
+                    this.isRefreshing = false;
+                }
             } else {
                 throw new Error('Dados inválidos recebidos da API');
             }
         } catch (error) {
             console.error('Erro ao carregar dashboard:', error);
-            this.showError(error.message || 'Erro ao carregar dados do dashboard');
+            if (!isRefresh) {
+                this.showError(error.message || 'Erro ao carregar dados do dashboard');
+            } else {
+                this.hideRefreshIndicator();
+                this.isRefreshing = false;
+                // Show a subtle error notification for refresh failures
+                this.showRefreshError();
+            }
         }
     }
 
@@ -96,6 +148,189 @@ class DashboardComponent {
         document.getElementById('dashboard-content').classList.add('hidden');
         document.getElementById('error-message').classList.remove('hidden');
         document.getElementById('error-text').textContent = message;
+    }
+
+    startAutoRefresh() {
+        this.stopAutoRefresh(); // Clear any existing interval
+        this.refreshInterval = setInterval(async () => {
+            if (!this.isRefreshing && !document.hidden) {
+                await this.loadDashboardData(true);
+            }
+        }, this.refreshRate);
+    }
+
+    stopAutoRefresh() {
+        if (this.refreshInterval) {
+            clearInterval(this.refreshInterval);
+            this.refreshInterval = null;
+        }
+    }
+
+    showRefreshIndicator() {
+        // Create or show refresh indicator
+        let refreshIndicator = document.getElementById('refresh-indicator');
+        if (!refreshIndicator) {
+            refreshIndicator = document.createElement('div');
+            refreshIndicator.id = 'refresh-indicator';
+            refreshIndicator.className = 'refresh-indicator';
+            refreshIndicator.innerHTML = `
+                <div class="refresh-spinner"></div>
+                <span>Atualizando dados...</span>
+            `;
+            document.body.appendChild(refreshIndicator);
+        }
+        refreshIndicator.style.display = 'flex';
+    }
+
+    hideRefreshIndicator() {
+        const refreshIndicator = document.getElementById('refresh-indicator');
+        if (refreshIndicator) {
+            refreshIndicator.style.display = 'none';
+        }
+    }
+
+    showRefreshError() {
+        // Show a temporary error notification
+        const errorNotification = document.createElement('div');
+        errorNotification.className = 'refresh-error-notification';
+        errorNotification.innerHTML = `
+            <span class="error-icon">⚠️</span>
+            <span>Erro ao atualizar dados</span>
+        `;
+        document.body.appendChild(errorNotification);
+        
+        setTimeout(() => {
+            errorNotification.remove();
+        }, 3000);
+    }
+
+    updateCharts() {
+        // Update existing charts with new data instead of recreating them
+        if (this.charts.transactionType) {
+            this.updateTransactionTypeChart();
+        }
+        if (this.charts.dailyVolume) {
+            this.updateDailyVolumeChart();
+        }
+        if (this.charts.stock) {
+            this.updateStockChart();
+        }
+        if (this.charts.refundReasons) {
+            this.updateRefundReasonsChart();
+        }
+        if (this.charts.hourly) {
+            this.updateHourlyChart();
+        }
+    }
+
+    updateTransactionTypeChart() {
+        const typeData = this.transactionData.reduce((acc, transaction) => {
+            let type = transaction.Tipo_Operacao;
+            if (!type && transaction.Motivo) {
+                type = 'estorno';
+            }
+            if (type) {
+                acc[type] = (acc[type] || 0) + (transaction.Valor_Transacao || 0);
+            }
+            return acc;
+        }, {});
+
+        this.charts.transactionType.data.labels = Object.keys(typeData).map(key => this.capitalizeFirst(key));
+        this.charts.transactionType.data.datasets[0].data = Object.values(typeData);
+        this.charts.transactionType.update('none');
+    }
+
+    updateDailyVolumeChart() {
+        const dailyData = this.transactionData.reduce((acc, transaction) => {
+            const date = new Date(transaction.Dt_Transacao).toLocaleDateString('pt-BR');
+            acc[date] = (acc[date] || 0) + transaction.Valor_Transacao;
+            return acc;
+        }, {});
+
+        const sortedDates = Object.keys(dailyData).sort((a, b) => {
+            return new Date(a.split('/').reverse().join('-')) - new Date(b.split('/').reverse().join('-'));
+        });
+
+        this.charts.dailyVolume.data.labels = sortedDates;
+        this.charts.dailyVolume.data.datasets[0].data = sortedDates.map(date => dailyData[date]);
+        this.charts.dailyVolume.update('none');
+    }
+
+    updateStockChart() {
+        // Calculate consumed products from transaction history
+        const consumedProducts = this.transactionData
+            .filter(transaction => transaction.Tipo_Operacao === 'debito' && transaction.Produto)
+            .reduce((acc, transaction) => {
+                const product = window.CONFIG.CARDAPIO.find(p => p.item === transaction.Produto);
+                if (product) {
+                    acc[product.index] = (acc[product.index] || 0) + 1;
+                }
+                return acc;
+            }, {});
+
+        const labels = [];
+        const stockQuantities = [];
+        const consumedQuantities = [];
+        const remainingQuantities = [];
+
+        if (this.stockData && this.stockData.length > 0) {
+            this.stockData.forEach(stockItem => {
+                const productIndex = parseInt(stockItem.Index);
+                const stockQty = parseInt(stockItem.Qnt) || 0;
+                const consumedQty = consumedProducts[productIndex] || 0;
+                const remainingQty = Math.max(0, stockQty - consumedQty);
+
+                const product = window.CONFIG.CARDAPIO.find(p => p.index === productIndex);
+                if (product) {
+                    labels.push(product.item.length > 15 ? product.item.substring(0, 15) + '...' : product.item);
+                } else {
+                    labels.push(`Produto ${productIndex}`);
+                }
+                stockQuantities.push(stockQty);
+                consumedQuantities.push(consumedQty);
+                remainingQuantities.push(remainingQty);
+            });
+
+            this.charts.stock.data.labels = labels;
+            this.charts.stock.data.datasets[0].data = stockQuantities;
+            this.charts.stock.data.datasets[1].data = consumedQuantities;
+            this.charts.stock.data.datasets[2].data = remainingQuantities;
+            this.charts.stock.update('none');
+        }
+    }
+
+    updateRefundReasonsChart() {
+        const refunds = this.transactionData.filter(t => 
+            t.Tipo_Operacao === 'estorno' || (!t.Tipo_Operacao && t.Motivo)
+        );
+        
+        const reasonData = refunds.reduce((acc, transaction) => {
+            const reason = transaction.Motivo || 'Não informado';
+            acc[reason] = (acc[reason] || 0) + 1;
+            return acc;
+        }, {});
+
+        const sortedReasons = Object.entries(reasonData)
+            .sort(([,a], [,b]) => b - a)
+            .slice(0, 5);
+
+        this.charts.refundReasons.data.labels = sortedReasons.map(([reason]) => reason);
+        this.charts.refundReasons.data.datasets[0].data = sortedReasons.map(([, count]) => count);
+        this.charts.refundReasons.update('none');
+    }
+
+    updateHourlyChart() {
+        const hourlyData = this.transactionData.reduce((acc, transaction) => {
+            const hour = new Date(transaction.Dt_Transacao).getHours();
+            acc[hour] = (acc[hour] || 0) + 1;
+            return acc;
+        }, {});
+
+        const hours = Array.from({length: 24}, (_, i) => i);
+        const data = hours.map(hour => hourlyData[hour] || 0);
+
+        this.charts.hourly.data.datasets[0].data = data;
+        this.charts.hourly.update('none');
     }
 
     updateSummaryCards() {
@@ -500,15 +735,18 @@ class DashboardComponent {
         productData.forEach(product => {
             const row = document.createElement('tr');
             
-            // Determine stock status
+            // Determine stock status based on remaining quantity
             let stockStatus, stockClass;
             if (product.remaining === 0) {
                 stockStatus = 'Esgotado';
                 stockClass = 'stock-out';
-            } else if (product.soldPercentage >= 80) {
+            } else if (product.remaining <= 5) {
                 stockStatus = 'Crítico';
+                stockClass = 'stock-critical';
+            } else if (product.remaining <= 20) {
+                stockStatus = 'Baixo';
                 stockClass = 'stock-low';
-            } else if (product.soldPercentage >= 50) {
+            } else if (product.remaining <= 50) {
                 stockStatus = 'Médio';
                 stockClass = 'stock-medium';
             } else {
@@ -516,20 +754,20 @@ class DashboardComponent {
                 stockClass = 'stock-high';
             }
 
-            // Determine overall status
-            let statusClass, statusText;
+            // Determine sales performance status
+            let salesStatusClass, salesStatusText;
             if (product.soldPercentage >= 80) {
-                statusClass = 'status-excellent';
-                statusText = 'Excelente';
+                salesStatusClass = 'status-excellent';
+                salesStatusText = 'Excelente';
             } else if (product.soldPercentage >= 50) {
-                statusClass = 'status-good';
-                statusText = 'Bom';
+                salesStatusClass = 'status-good';
+                salesStatusText = 'Bom';
             } else if (product.soldPercentage >= 20) {
-                statusClass = 'status-warning';
-                statusText = 'Regular';
+                salesStatusClass = 'status-warning';
+                salesStatusText = 'Regular';
             } else {
-                statusClass = 'status-critical';
-                statusText = 'Baixo';
+                salesStatusClass = 'status-poor';
+                salesStatusText = 'Baixo';
             }
 
             // Color for percentage bar
@@ -550,10 +788,13 @@ class DashboardComponent {
                     <strong>${product.initialStock}</strong>
                 </td>
                 <td>
-                    <strong style="color: #dc2626;">${product.sold}</strong>
+                    <div class="status-indicator ${stockClass}">
+                        <div class="status-icon"></div>
+                        ${stockStatus}
+                    </div>
                 </td>
                 <td>
-                    <span class="stock-badge ${stockClass}">${product.remaining}</span>
+                    <strong style="color: #dc2626;">${product.sold}</strong>
                 </td>
                 <td>
                     <div class="percentage-bar">
@@ -562,13 +803,16 @@ class DashboardComponent {
                     <div class="percentage-text">${product.soldPercentage.toFixed(1)}%</div>
                 </td>
                 <td>
-                    <div class="revenue-value">${this.formatCurrency(product.revenue)}</div>
+                    <div class="status-indicator ${salesStatusClass}">
+                        <div class="status-icon"></div>
+                        ${salesStatusText}
+                    </div>
                 </td>
                 <td>
-                    <div class="status-indicator ${statusClass}">
-                        <div class="status-icon"></div>
-                        ${statusText}
-                    </div>
+                    <span class="stock-badge ${stockClass}">${product.remaining}</span>
+                </td>
+                <td>
+                    <div class="revenue-value">${this.formatCurrency(product.revenue)}</div>
                 </td>
             `;
             
@@ -633,6 +877,267 @@ class DashboardComponent {
             return str || '';
         }
         return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    async downloadProductsReport() {
+        const downloadBtn = document.getElementById('download-products-pdf');
+        
+        try {
+            downloadBtn.disabled = true;
+            downloadBtn.textContent = '📄 Gerando PDF...';
+
+            // Calculate consumed products from transaction history
+            const consumedProducts = this.transactionData
+                .filter(transaction => transaction.Tipo_Operacao === 'debito' && transaction.Produto)
+                .reduce((acc, transaction) => {
+                    const product = window.CONFIG.CARDAPIO.find(p => p.item === transaction.Produto);
+                    if (product) {
+                        acc[product.index] = (acc[product.index] || 0) + 1;
+                    }
+                    return acc;
+                }, {});
+
+            // Create product data array
+            const productData = [];
+            window.CONFIG.CARDAPIO.forEach(product => {
+                const stockItem = this.stockData.find(s => parseInt(s.Index) === product.index);
+                const initialStock = stockItem ? parseInt(stockItem.Qnt) || 0 : 0;
+                const sold = consumedProducts[product.index] || 0;
+                const remaining = Math.max(0, initialStock - sold);
+                const soldPercentage = initialStock > 0 ? (sold / initialStock * 100) : 0;
+                const revenue = sold * product.preco;
+
+                productData.push({
+                    name: product.item,
+                    price: product.preco,
+                    initialStock,
+                    sold,
+                    remaining,
+                    soldPercentage,
+                    revenue
+                });
+            });
+
+            // Sort by revenue (highest first)
+            productData.sort((a, b) => b.revenue - a.revenue);
+
+            // Create PDF
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            
+            // Page dimensions
+            const pageWidth = 210;
+            const pageHeight = 297;
+            const margin = 20;
+            const contentWidth = pageWidth - (margin * 2);
+
+            // Header
+            pdf.setFontSize(20);
+            pdf.setFont(undefined, 'bold');
+            pdf.text('Relatorio de Produtos - Festa Junina', pageWidth / 2, 30, { align: 'center' });
+
+            // Date and summary
+            pdf.setFontSize(12);
+            pdf.setFont(undefined, 'normal');
+            const currentDate = new Date().toLocaleDateString('pt-BR', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            pdf.text(`Gerado em: ${currentDate}`, pageWidth / 2, 40, { align: 'center' });
+
+            // Summary statistics
+            const totalProducts = productData.length;
+            const totalRevenue = productData.reduce((sum, p) => sum + p.revenue, 0);
+            const totalSold = productData.reduce((sum, p) => sum + p.sold, 0);
+            const totalRemaining = productData.reduce((sum, p) => sum + p.remaining, 0);
+
+            pdf.setFontSize(10);
+            const summaryText = `Total de Produtos: ${totalProducts} | Vendidos: ${totalSold} | Restantes: ${totalRemaining}`;
+            const revenueText = `Receita Total: ${this.formatCurrency(totalRevenue)}`;
+            pdf.text(summaryText, pageWidth / 2, 50, { align: 'center' });
+            pdf.text(revenueText, pageWidth / 2, 58, { align: 'center' });
+
+            // Table headers
+            let yPosition = 70;
+            const rowHeight = 10;
+            const colWidths = [45, 18, 18, 18, 18, 18, 25, 20]; // Column widths
+            const headers = ['Produto', 'Preco', 'Estoque', 'Vendidos', 'Restante', '% Vendido', 'Receita', 'Status'];
+
+            // Draw table header
+            pdf.setFillColor(102, 102, 241);
+            pdf.rect(margin, yPosition - 6, contentWidth, rowHeight, 'F');
+            
+            pdf.setTextColor(255, 255, 255);
+            pdf.setFontSize(9);
+            pdf.setFont(undefined, 'bold');
+
+            let xPosition = margin + 2;
+            headers.forEach((header, index) => {
+                pdf.text(header, xPosition, yPosition, { align: 'left' });
+                xPosition += colWidths[index];
+            });
+
+            yPosition += rowHeight;
+            pdf.setTextColor(0, 0, 0);
+            pdf.setFont(undefined, 'normal');
+
+            // Table rows
+            productData.forEach((product, index) => {
+                // Check if we need a new page
+                if (yPosition > pageHeight - 40) {
+                    pdf.addPage();
+                    yPosition = 40;
+                    
+                    // Redraw header on new page
+                    pdf.setFillColor(102, 102, 241);
+                    pdf.rect(margin, yPosition - 8, contentWidth, rowHeight, 'F');
+                    
+                    pdf.setTextColor(255, 255, 255);
+                    pdf.setFont(undefined, 'bold');
+                    pdf.setFontSize(9);
+                    
+                    xPosition = margin + 2;
+                    headers.forEach((header, index) => {
+                        pdf.text(header, xPosition, yPosition, { align: 'left' });
+                        xPosition += colWidths[index];
+                    });
+                    
+                    yPosition += rowHeight;
+                    pdf.setTextColor(0, 0, 0);
+                    pdf.setFont(undefined, 'normal');
+                }
+
+                // Alternate row colors
+                if (index % 2 === 0) {
+                    pdf.setFillColor(248, 250, 252);
+                    pdf.rect(margin, yPosition - 6, contentWidth, rowHeight, 'F');
+                }
+
+                // Determine status
+                let status;
+                if (product.soldPercentage >= 80) status = 'Excelente';
+                else if (product.soldPercentage >= 50) status = 'Bom';
+                else if (product.soldPercentage >= 20) status = 'Regular';
+                else status = 'Baixo';
+
+                // Row data - clean text to avoid encoding issues
+                const cleanProductName = product.name.replace(/[^\w\s-]/g, '').substring(0, 18);
+                const cleanPrice = product.price.toFixed(2).replace('R$', 'R$ ');
+                const cleanRevenue = product.revenue.toFixed(2).replace('R$', 'R$ ');
+                
+                const rowData = [
+                    cleanProductName,
+                    cleanPrice,
+                    product.initialStock.toString(),
+                    product.sold.toString(),
+                    product.remaining.toString(),
+                    product.soldPercentage.toFixed(1) + '%',
+                    cleanRevenue,
+                    status
+                ];
+
+                xPosition = margin + 2;
+                pdf.setFontSize(8);
+                
+                rowData.forEach((data, colIndex) => {
+                    // Color coding for specific columns
+                    if (colIndex === 6) { // Revenue column
+                        pdf.setTextColor(30, 64, 175); // Blue
+                        pdf.setFont(undefined, 'bold');
+                    } else if (colIndex === 7) { // Status column
+                        if (status === 'Excelente') pdf.setTextColor(5, 150, 105);
+                        else if (status === 'Bom') pdf.setTextColor(8, 145, 178);
+                        else if (status === 'Regular') pdf.setTextColor(217, 119, 6);
+                        else pdf.setTextColor(220, 38, 38);
+                        pdf.setFont(undefined, 'bold');
+                    } else {
+                        pdf.setTextColor(0, 0, 0);
+                        pdf.setFont(undefined, 'normal');
+                    }
+                    
+                    // Ensure text fits in column
+                    const maxWidth = colWidths[colIndex] - 2;
+                    const textWidth = pdf.getTextWidth(data);
+                    if (textWidth > maxWidth && colIndex === 0) {
+                        // Truncate product name if too long
+                        const truncated = data.substring(0, Math.floor(data.length * maxWidth / textWidth) - 3) + '...';
+                        pdf.text(truncated, xPosition, yPosition, { align: 'left' });
+                    } else {
+                        pdf.text(data, xPosition, yPosition, { align: 'left' });
+                    }
+                    xPosition += colWidths[colIndex];
+                });
+
+                yPosition += rowHeight;
+            });
+
+            // Footer with totals
+            yPosition += 15;
+            if (yPosition > pageHeight - 50) {
+                pdf.addPage();
+                yPosition = 40;
+            }
+
+            pdf.setFillColor(241, 245, 249);
+            pdf.rect(margin, yPosition - 8, contentWidth, rowHeight * 2.5, 'F');
+            
+            pdf.setTextColor(0, 0, 0);
+            pdf.setFontSize(10);
+            pdf.setFont(undefined, 'bold');
+            pdf.text('TOTAIS:', margin + 2, yPosition + 2);
+            pdf.text(`Produtos: ${totalProducts}`, margin + 2, yPosition + 12);
+            pdf.text(`Vendidos: ${totalSold}`, margin + 50, yPosition + 2);
+            pdf.text(`Restantes: ${totalRemaining}`, margin + 50, yPosition + 12);
+            
+            // Clean revenue text
+            const cleanTotalRevenue = totalRevenue.toFixed(2).replace('R$', 'R$ ');
+            pdf.text(`Receita Total: ${cleanTotalRevenue}`, margin + 100, yPosition + 7);
+
+            // Save PDF
+            const filename = `relatorio-produtos-festa-junina-${new Date().toISOString().split('T')[0]}.pdf`;
+            pdf.save(filename);
+
+            // Show success message
+            this.showSuccessMessage('Relatorio de produtos gerado com sucesso!');
+
+        } catch (error) {
+            console.error('Error generating products report:', error);
+            this.showErrorMessage('Erro ao gerar relatório. Tente novamente.');
+        } finally {
+            downloadBtn.disabled = false;
+            downloadBtn.textContent = '📄 Download PDF';
+        }
+    }
+
+    showSuccessMessage(message) {
+        const notification = document.createElement('div');
+        notification.className = 'success-notification';
+        notification.innerHTML = `
+            <span class="success-icon">✅</span>
+            <span>${message}</span>
+        `;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.remove();
+        }, 3000);
+    }
+
+    showErrorMessage(message) {
+        const notification = document.createElement('div');
+        notification.className = 'error-notification';
+        notification.innerHTML = `
+            <span class="error-icon">❌</span>
+            <span>${message}</span>
+        `;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.remove();
+        }, 3000);
     }
 }
 
