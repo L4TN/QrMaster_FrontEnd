@@ -17,37 +17,62 @@
 <body>
     <div class="container">
         <header class="header">
-            <button id="back-btn" class="btn-back">← Voltar</button>
-            <h1>Geração de QR Codes em Lote</h1>
-            <div class="header-actions">
-                <div class="quantity-input">
-                    <label for="qr-quantity">Quantidade:</label>
-                    <input type="number" id="qr-quantity" min="1" max="1000" value="8" step="1">
+            <div class="header-top">
+                <button id="back-btn" class="btn-back">← Voltar</button>
+                <h1>Geração de QR Codes em Lote</h1>
+            </div>
+            
+            <div class="header-controls">
+                <div class="controls-section">
+                    <div class="inputs-row">
+                        <div class="input-group">
+                            <label for="qr-quantity">Quantidade Total</label>
+                            <input type="number" id="qr-quantity" min="1" max="500" value="8" step="1">
+                            <span class="input-hint">Máx: 500</span>
+                        </div>
+                        
+                        <div class="input-group">
+                            <label for="qr-per-page">QRs por Página</label>
+                            <input type="number" id="qr-per-page" min="1" max="50" value="20" step="1">
+                            <span class="input-hint">Máx: 50</span>
+                        </div>
+                        
+                        <div class="actions-group">
+                            <button id="generate-btn" class="btn-primary">
+                                <span class="btn-icon">🎫</span>
+                                <span class="btn-text">Gerar QR Codes</span>
+                            </button>
+                            <button id="download-pdf-btn" class="btn-secondary" disabled>
+                                <span class="btn-icon">📄</span>
+                                <span class="btn-text">Download PDFs</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="checkbox-row">
+                        <div class="checkbox-group">
+                            <label for="show-guid" class="checkbox-label">
+                                <input type="checkbox" id="show-guid" checked>
+                                <span class="checkmark"></span>
+                                Exibir GUUID
+                            </label>
+                        </div>
+                    </div>
                 </div>
-                <div class="quantity-input">
-                    <label for="qr-per-page">QRs por página:</label>
-                    <input type="number" id="qr-per-page" min="1" max="50" value="20" step="1">
-                </div>
-                <div class="checkbox-input">
-                    <label for="show-guid">
-                        <input type="checkbox" id="show-guid" checked>
-                        Exibir GUID
-                    </label>
-                </div>
-                <button id="generate-btn" class="btn-primary">🎫 Gerar QR Codes</button>
-                <button id="download-pdf-btn" class="btn-secondary" disabled>📄 Download PDFs</button>
             </div>
         </header>
 
         <div class="content">
             <div class="info-panel">
-                <h3>ℹ️ Informações</h3>
+                <h3>ℹ️ Informações Importantes</h3>
                 <ul>
-                    <li>Cada QR Code contém um GUID único para identificação</li>
-                    <li>Os QR Codes são posicionados automaticamente no cartão físico</li>
-                    <li>Layout otimizado para impressão em folha A4 (8 cartões por página)</li>
-                    <li>Tamanho padrão de cartão de crédito (85mm x 54mm)</li>
-                    <li>Os cartões podem ser escaneados na tela de login</li>
+                    <li><strong>Limite de Geração:</strong> Máximo de 500 QR Codes por vez para otimizar performance</li>
+                    <li><strong>Densidade por Página:</strong> Até 50 QR Codes por página PDF para melhor qualidade de impressão</li>
+                    <li><strong>Identificação Única:</strong> Cada QR Code contém um GUUID exclusivo registrado no sistema</li>
+                    <li><strong>Posicionamento Inteligente:</strong> QR Codes são automaticamente posicionados na área designada do cartão</li>
+                    <li><strong>Formato de Impressão:</strong> Layout otimizado para folha A4 com cartões em tamanho padrão (85mm x 54mm)</li>
+                    <li><strong>Compatibilidade:</strong> QR Codes podem ser escaneados diretamente na tela de login do sistema</li>
+                    <li><strong>Validade:</strong> Cartões válidos até 29/06/2025 conforme especificado no design</li>
                 </ul>
             </div>
 

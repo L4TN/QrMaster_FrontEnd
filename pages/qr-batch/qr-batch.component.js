@@ -12,6 +12,7 @@ class QrBatchComponent {
         this.updateQRSizeDisplay();
         this.updateStatusDisplay();
         this.updateGenerateButtonText();
+        this.validateAndUpdateInputs(); // Initial validation
         this.checkAdminAccess();
     }
 
@@ -21,6 +22,92 @@ class QrBatchComponent {
         const generateBtn = document.getElementById('generate-btn');
         if (generateBtn) {
             generateBtn.textContent = `🎫 Gerar ${quantity} QR Codes (${perPage}/página)`;
+        }
+    }
+
+    validateAndUpdateInputs() {
+        const quantityInput = document.getElementById('qr-quantity');
+        const perPageInput = document.getElementById('qr-per-page');
+        const generateBtn = document.getElementById('generate-btn');
+        
+        const quantity = parseInt(quantityInput.value) || 0;
+        const perPage = parseInt(perPageInput.value) || 0;
+        
+        // Check if values are valid
+        const isQuantityValid = quantity >= 1 && quantity <= 500;
+        const isPerPageValid = perPage >= 1 && perPage <= 50;
+        const isValid = isQuantityValid && isPerPageValid;
+        
+        // Update input styles
+        quantityInput.style.borderColor = isQuantityValid ? '' : '#ef4444';
+        perPageInput.style.borderColor = isPerPageValid ? '' : '#ef4444';
+        
+        // Enable/disable generate button
+        if (generateBtn) {
+            generateBtn.disabled = !isValid;
+            generateBtn.style.opacity = isValid ? '1' : '0.5';
+            generateBtn.style.cursor = isValid ? 'pointer' : 'not-allowed';
+        }
+        
+        // Update button text
+        this.updateGenerateButtonText();
+        
+        // Show validation messages
+        this.showValidationMessages(isQuantityValid, isPerPageValid);
+    }
+
+    enforceInputLimits() {
+        const quantityInput = document.getElementById('qr-quantity');
+        const perPageInput = document.getElementById('qr-per-page');
+        
+        // Enforce limits on quantity
+        let quantity = parseInt(quantityInput.value) || 1;
+        if (quantity < 1) quantity = 1;
+        if (quantity > 500) quantity = 500;
+        quantityInput.value = quantity;
+        
+        // Enforce limits on per page
+        let perPage = parseInt(perPageInput.value) || 1;
+        if (perPage < 1) perPage = 1;
+        if (perPage > 50) perPage = 50;
+        perPageInput.value = perPage;
+        
+        // Revalidate after enforcing limits
+        this.validateAndUpdateInputs();
+    }
+
+    showValidationMessages(isQuantityValid, isPerPageValid) {
+        // Remove existing validation messages
+        const existingMessages = document.querySelectorAll('.validation-message');
+        existingMessages.forEach(msg => msg.remove());
+        
+        if (!isQuantityValid) {
+            this.showInputValidationMessage('qr-quantity', 'Quantidade deve ser entre 1 e 500');
+        }
+        
+        if (!isPerPageValid) {
+            this.showInputValidationMessage('qr-per-page', 'QRs por página deve ser entre 1 e 50');
+        }
+    }
+
+    showInputValidationMessage(inputId, message) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+        
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'validation-message';
+        messageDiv.style.cssText = `
+            color: #ef4444;
+            font-size: 12px;
+            margin-top: 4px;
+            font-weight: 500;
+        `;
+        messageDiv.textContent = message;
+        
+        // Insert after the input's parent group
+        const inputGroup = input.closest('.input-group');
+        if (inputGroup) {
+            inputGroup.appendChild(messageDiv);
         }
     }
 
@@ -125,7 +212,7 @@ class QrBatchComponent {
 
         if (backBtn) {
             backBtn.addEventListener('click', () => {
-                window.location.href = '/pages/login/login.component.html';
+                window.location.href = '/pages/admin/admin.component.html';
             });
         }
 
@@ -166,12 +253,14 @@ class QrBatchComponent {
         }
 
         if (quantityInput) {
-            quantityInput.addEventListener('input', () => this.updateGenerateButtonText());
+            quantityInput.addEventListener('input', () => this.validateAndUpdateInputs());
+            quantityInput.addEventListener('blur', () => this.enforceInputLimits());
         }
 
         const qrPerPageInput = document.getElementById('qr-per-page');
         if (qrPerPageInput) {
-            qrPerPageInput.addEventListener('input', () => this.updateGenerateButtonText());
+            qrPerPageInput.addEventListener('input', () => this.validateAndUpdateInputs());
+            qrPerPageInput.addEventListener('blur', () => this.enforceInputLimits());
         }
 
         const showGuidCheckbox = document.getElementById('show-guid');

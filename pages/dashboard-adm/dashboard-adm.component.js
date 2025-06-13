@@ -33,7 +33,7 @@ class DashboardComponent {
         if (backBtn) {
             backBtn.addEventListener('click', () => {
                 this.stopAutoRefresh();
-                window.location.href = '/pages/login/login.component.html';
+                window.location.href = '/pages/admin/admin.component.html';
             });
         }
 
