@@ -244,6 +244,31 @@ class ScannerComponent {
 
 
     handleScanError(error) {
+        // Only treat actual critical errors as problems, not normal scanning attempts
+        const errorString = error.toString().toLowerCase();
+        
+        // These are normal scanning states, not actual errors
+        const normalScanningErrors = [
+            'no multiformat readers were able to detect the code',
+            'qr code parse error',
+            'no code found',
+            'unable to detect code',
+            'code not found'
+        ];
+        
+        // Check if this is just a normal scanning attempt
+        const isNormalScanningAttempt = normalScanningErrors.some(normalError => 
+            errorString.includes(normalError)
+        );
+        
+        if (isNormalScanningAttempt) {
+            // This is normal - scanner is just looking for QR codes
+            // Reset error count since this isn't a real error
+            this.scanErrorCount = 0;
+            return;
+        }
+        
+        // Only handle actual critical errors
         const now = Date.now();
         
         // Throttle error messages to prevent spam
@@ -254,11 +279,11 @@ class ScannerComponent {
         this.lastErrorTime = now;
         this.scanErrorCount++;
         
-        console.warn('Scanner error:', error);
+        console.warn('Critical scanner error:', error);
         
-        // If too many consecutive errors, pause the scanner temporarily
-        if (this.scanErrorCount >= this.maxConsecutiveErrors) {
-            console.warn('Too many scan errors, pausing scanner temporarily');
+        // Only pause scanner for actual critical errors, and increase threshold
+        if (this.scanErrorCount >= 10) { // Increased from 5 to 10
+            console.warn('Too many critical scanner errors, pausing scanner temporarily');
             this.pauseScannerTemporarily();
         }
     }

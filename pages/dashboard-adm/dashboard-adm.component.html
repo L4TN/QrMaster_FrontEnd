@@ -123,13 +123,24 @@
 
             <!-- Recent Transactions Table -->
             <div class="table-section">
-                <h3>📋 Transações Recentes</h3>
+                <div class="table-header">
+                    <h3>📋 Histórico de Transações</h3>
+                    <div class="pagination-controls">
+                        <select id="items-per-page" class="items-per-page-select">
+                            <option value="15">15 por página</option>
+                            <option value="30">30 por página</option>
+                            <option value="50">50 por página</option>
+                            <option value="100">100 por página</option>
+                        </select>
+                    </div>
+                </div>
                 <div class="table-container">
                     <table id="transactions-table">
                         <thead>
                             <tr>
                                 <th>Data/Hora</th>
                                 <th>Telefone</th>
+                                <th>GUID</th>
                                 <th>Tipo</th>
                                 <th>Valor</th>
                                 <th>Motivo</th>
@@ -139,6 +150,40 @@
                         <tbody id="transactions-tbody">
                         </tbody>
                     </table>
+                </div>
+                <div class="pagination-footer">
+                    <div class="pagination-info">
+                        <span id="pagination-info-text">Mostrando 0 de 0 transações</span>
+                    </div>
+                    <div class="pagination-buttons">
+                        <button id="first-page-btn" class="pagination-btn modern-btn" disabled>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="m11 17-5-5 5-5"/>
+                                <path d="m18 17-5-5 5-5"/>
+                            </svg>
+                            <span class="btn-text">Primeira</span>
+                        </button>
+                        <button id="prev-page-btn" class="pagination-btn modern-btn" disabled>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="m15 18-6-6 6-6"/>
+                            </svg>
+                            <span class="btn-text">Anterior</span>
+                        </button>
+                        <span id="page-numbers" class="page-numbers"></span>
+                        <button id="next-page-btn" class="pagination-btn modern-btn" disabled>
+                            <span class="btn-text">Próxima</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="m9 18 6-6-6-6"/>
+                            </svg>
+                        </button>
+                        <button id="last-page-btn" class="pagination-btn modern-btn" disabled>
+                            <span class="btn-text">Última</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="m13 17 5-5-5-5"/>
+                                <path d="m6 17 5-5-5-5"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

@@ -7,58 +7,59 @@
 }
 
 body {
-    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%);
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
     min-height: 100vh;
+    padding: 0; /* Remove padding no mobile */
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding: 10px;
-    position: relative;
-}
-
-body::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(135deg, rgba(79, 70, 229, 0.1) 0%, rgba(124, 58, 237, 0.1) 50%, rgba(236, 72, 153, 0.1) 100%);
-    pointer-events: none;
-    z-index: -1;
+    margin: 0;
 }
 
 .container {
-    width: 80%;
-    max-width: 80%;
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 15px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15), 0 4px 16px rgba(0, 0, 0, 0.1);
-    padding: 15px;
+    width: 100vw;
+    height: 100vh;
+    margin: 0;
+    padding: 15px 10px;
+    background: rgba(255, 255, 255, 0.98);
+    border-radius: 0; /* Sem bordas no mobile */
+    box-shadow: none; /* Sem sombra no mobile */
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9ff 100%);
+    border: none; /* Sem borda no mobile */
     position: relative;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    margin: 0 auto;
-    backdrop-filter: blur(20px);
-    overflow: hidden;
+    overflow-y: auto;
+    box-sizing: border-box;
+    min-height: 100vh;
 }
 
 .container::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%);
-    border-radius: 25px 25px 0 0;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(
+        45deg,
+        transparent 0%,
+        rgba(99, 102, 241, 0.1) 50%,
+        transparent 100%
+    );
+    animation: gradientRotate 6s ease infinite;
+    z-index: -1;
+}
+
+@keyframes gradientRotate {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
 }
 
 .header {
     background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-    border-radius: 12px;
-    padding: 15px;
-    margin-bottom: 15px;
-    box-shadow: 0 4px 16px rgba(79, 70, 229, 0.3);
+    border-radius: 0; /* Sem bordas no mobile */
+    padding: 15px 10px;
+    margin: -15px -10px 20px -10px; /* Ocupa toda largura no mobile */
+    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.2);
     position: relative;
     overflow: hidden;
 }
@@ -80,6 +81,7 @@ body::before {
     align-items: center;
     position: relative;
     z-index: 1;
+    max-width: 100%;
 }
 
 .title-section {
@@ -87,11 +89,12 @@ body::before {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
+    flex: 1;
 }
 
 .header h1 {
     color: white;
-    font-size: 1.3rem;
+    font-size: 1.1rem; /* Menor no mobile */
     font-weight: 700;
     margin: 0;
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
@@ -100,7 +103,7 @@ body::before {
 #attendant-name {
     color: rgba(255, 255, 255, 0.9);
     font-weight: 500;
-    font-size: 0.8rem;
+    font-size: 0.75rem; /* Menor no mobile */
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
@@ -108,10 +111,15 @@ body::before {
     background: rgba(255, 255, 255, 0.2);
     border: none;
     cursor: pointer;
-    padding: 8px;
+    padding: 10px; /* Maior para touch no mobile */
     border-radius: 8px;
     transition: all 0.3s ease;
     backdrop-filter: blur(10px);
+    min-width: 44px; /* Tamanho mínimo para touch */
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .btn-icon:hover {
@@ -121,41 +129,30 @@ body::before {
 }
 
 .btn-icon img {
-    width: 18px;
-    height: 18px;
+    width: 20px; /* Maior no mobile */
+    height: 20px;
     filter: brightness(0) invert(1);
 }
 
 .scanner-section,
 .operation-section {
-    background: rgba(255, 255, 255, 0.9);
-    border-radius: 12px;
-    padding: 20px;
-    margin-bottom: 15px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 0; /* Sem bordas no mobile */
+    padding: 15px 10px;
+    margin: 0 -10px 20px -10px; /* Ocupa toda largura no mobile */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
     backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: none;
+    border-top: 3px solid #4f46e5; /* Apenas borda superior */
     position: relative;
     overflow: hidden;
-}
-
-.scanner-section::before,
-.operation-section::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%);
-    border-radius: 20px 20px 0 0;
 }
 
 .scanner-section h2,
 .operation-section h2 {
     color: #2d3748;
-    font-size: 1.3rem;
-    margin-bottom: 20px;
+    font-size: 1.1rem; /* Menor no mobile */
+    margin-bottom: 15px;
     text-align: center;
     font-weight: 600;
     position: relative;
@@ -163,25 +160,83 @@ body::before {
 
 .scanner-container {
     text-align: center;
+    width: 100%;
 }
 
 .qr-reader {
     width: 100%;
     max-width: 100%;
-    height: 300px;
+    height: 280px; /* Altura otimizada para mobile */
     margin: 0 auto 15px;
-    border-radius: 12px;
+    border-radius: 15px;
     overflow: hidden;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-    border: 2px solid rgba(79, 70, 229, 0.2);
+    box-shadow: 0 8px 25px rgba(79, 70, 229, 0.15);
+    border: 3px solid rgba(79, 70, 229, 0.2);
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.qr-reader::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 200px;
+    height: 200px;
+    border: 2px solid rgba(79, 70, 229, 0.3);
+    border-radius: 15px;
+    z-index: 1;
+    pointer-events: none;
+}
+
+
+/* Estilo do vídeo e canvas igual ao login */
+.qr-reader video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+    border-radius: 12px;
+    position: relative;
+    z-index: 0;
+}
+
+.qr-reader canvas {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 12px;
+    position: relative;
+    z-index: 0;
+}
+
+/* Quando o scanner está ativo, remove as animações */
+.qr-reader.scanning::before {
+    display: none;
 }
 
 .scanner-status {
     background: linear-gradient(135deg, rgba(79, 70, 229, 0.1) 0%, rgba(124, 58, 237, 0.1) 100%);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 15px;
     margin-top: 15px;
-    border: 1px solid rgba(79, 70, 229, 0.2);
+    border: 2px solid rgba(79, 70, 229, 0.2);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.scanner-status::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%);
+    border-radius: 12px 12px 0 0;
 }
 
 .scanner-status p {
@@ -189,6 +244,49 @@ body::before {
     font-weight: 600;
     margin: 0;
     font-size: 0.9rem;
+    line-height: 1.4;
+    position: relative;
+    z-index: 1;
+}
+
+/* Camera unavailable message */
+.camera-unavailable {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(220, 38, 38, 0.1) 100%);
+    border: 2px solid rgba(239, 68, 68, 0.2);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    margin: 20px 0;
+}
+
+.camera-unavailable::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%);
+    border-radius: 12px 12px 0 0;
+}
+
+.camera-unavailable h3 {
+    color: #dc2626;
+    margin-bottom: 10px;
+    font-size: 1.1rem;
+}
+
+.camera-unavailable p {
+    color: #7f1d1d;
+    margin: 8px 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.camera-unavailable .icon {
+    font-size: 2rem;
+    margin-bottom: 10px;
+    display: block;
 }
 
 .guest-section {
@@ -197,11 +295,12 @@ body::before {
 
 .guest-info {
     background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.05) 100%);
-    border-radius: 10px;
-    padding: 20px;
+    border-radius: 8px;
+    padding: 15px;
     border: 1px solid rgba(16, 185, 129, 0.2);
     position: relative;
     overflow: hidden;
+    margin: 0 -10px; /* Ocupa toda largura no mobile */
 }
 
 .guest-info::before {
@@ -212,19 +311,23 @@ body::before {
     bottom: 0;
     width: 4px;
     background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-    border-radius: 0 15px 15px 0;
+    border-radius: 0 8px 8px 0;
 }
 
 .guest-details p {
-    margin-bottom: 12px;
-    font-size: 0.95rem;
+    margin-bottom: 10px;
+    font-size: 0.9rem; /* Menor no mobile */
     color: #374151;
     font-weight: 500;
+    line-height: 1.4;
+    padding-left: 10px; /* Espaço para a borda lateral */
 }
 
 .guest-details p strong {
     color: #1f2937;
     font-weight: 600;
+    display: block; /* Quebra linha no mobile */
+    margin-bottom: 2px;
 }
 
 .credit-input-group,
@@ -742,19 +845,20 @@ body::before {
 }
 
 .secondary-btn {
-    flex: 1;
+    width: 100%; /* Largura total no mobile */
     background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
     color: white;
     border: none;
-    padding: 14px 20px;
-    border-radius: 10px;
-    font-size: 1rem;
+    padding: 16px 20px; /* Maior para touch no mobile */
+    border-radius: 8px;
+    font-size: 1.1rem; /* Maior no mobile */
     font-weight: 600;
     cursor: pointer;
     transition: all 0.3s ease;
     box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
     position: relative;
     overflow: hidden;
+    min-height: 48px; /* Altura mínima para touch */
 }
 
 .secondary-btn::before {
@@ -992,26 +1096,34 @@ body::before {
     font-weight: 600;
 }
 
-@media (min-width: 768px) {
+/* ===== RESPONSIVIDADE PARA TABLET E DESKTOP ===== */
+@media (min-width: 769px) {
     body {
-        padding: 20px;
+        padding: 20px; /* Adiciona padding no desktop */
     }
-
+    
     .container {
-        width: 80%;
-        max-width: 80%;
-        border-radius: 25px;
+        /* Desktop: modal centralizado */
+        width: 600px;
+        height: auto;
+        margin: 2vh auto;
         padding: 30px;
+        border-radius: 20px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(0,0,0,0.05);
+        min-height: auto;
+        max-height: 95vh;
+        overflow-y: auto;
     }
 
     .header {
-        border-radius: 20px;
+        border-radius: 15px;
         padding: 25px;
-        margin-bottom: 25px;
+        margin: -30px -30px 25px -30px;
     }
 
     .header h1 {
-        font-size: 1.8rem;
+        font-size: 1.6rem;
     }
 
     #attendant-name {
@@ -1019,62 +1131,154 @@ body::before {
     }
 
     .btn-icon {
-        padding: 10px;
+        padding: 12px;
         border-radius: 12px;
+        min-width: auto;
+        min-height: auto;
     }
 
     .btn-icon img {
-        width: 20px;
-        height: 20px;
+        width: 18px;
+        height: 18px;
     }
 
     .scanner-section,
     .operation-section {
-        border-radius: 20px;
-        padding: 30px;
-        margin-bottom: 25px;
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.1);
+        border-radius: 15px;
+        padding: 25px;
+        margin: 0 0 25px 0;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        border: 1px solid rgba(0,0,0,0.05);
     }
 
     .scanner-section h2,
     .operation-section h2 {
-        font-size: 1.5rem;
-        margin-bottom: 25px;
+        font-size: 1.4rem;
+        margin-bottom: 20px;
     }
 
     .qr-reader {
-        height: 450px;
+        height: 400px; /* Maior no desktop */
         border-radius: 20px;
-        margin-bottom: 20px;
+        margin-bottom: 25px;
         border: 3px solid rgba(79, 70, 229, 0.2);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+        box-shadow: 0 12px 40px rgba(79, 70, 229, 0.15);
     }
 
+    .qr-reader::before {
+        width: 250px; /* Maior no desktop */
+        height: 250px;
+        border-radius: 20px;
+    }
+
+
     .scanner-status {
-        border-radius: 15px;
-        padding: 20px;
+        border-radius: 12px;
+        padding: 18px;
         margin-top: 20px;
     }
 
     .scanner-status p {
-        font-size: 1rem;
+        font-size: 0.95rem;
     }
 
     .guest-info {
-        border-radius: 15px;
-        padding: 25px;
+        border-radius: 12px;
+        padding: 20px;
+        margin: 0;
     }
 
     .guest-details p {
-        margin-bottom: 15px;
-        font-size: 1rem;
+        margin-bottom: 12px;
+        font-size: 0.95rem;
+    }
+
+    .guest-details p strong {
+        display: inline; /* Inline no desktop */
+        margin-bottom: 0;
     }
 
     .secondary-btn {
-        padding: 15px 25px;
-        border-radius: 12px;
-        font-size: 1.1rem;
-        box-shadow: 0 6px 20px rgba(79, 70, 229, 0.3);
+        width: auto;
+        flex: 1;
+        padding: 14px 20px;
+        border-radius: 10px;
+        font-size: 1rem;
+        min-height: auto;
+    }
+}
+
+/* ===== LANDSCAPE MOBILE (TELEFONE DEITADO) ===== */
+@media (max-height: 600px) and (orientation: landscape) {
+    .container {
+        padding: 10px;
+        overflow-y: auto;
+    }
+    
+    .header {
+        padding: 10px;
+        margin: -10px -10px 15px -10px;
+    }
+    
+    .header h1 {
+        font-size: 1rem;
+    }
+    
+    #attendant-name {
+        font-size: 0.7rem;
+    }
+    
+    .qr-reader {
+        height: 180px; /* Menor em landscape */
+    }
+
+    .qr-reader::before {
+        width: 150px; /* Menor em landscape */
+        height: 150px;
+    }
+
+    
+    .scanner-section,
+    .operation-section {
+        padding: 10px;
+        margin: 0 -10px 15px -10px;
+    }
+    
+    .scanner-section h2,
+    .operation-section h2 {
+        font-size: 1rem;
+        margin-bottom: 10px;
+    }
+}
+
+/* ===== RESPONSIVIDADE PARA TABLETS PEQUENOS ===== */
+@media (max-width: 768px) and (min-width: 481px) {
+    .container {
+        width: calc(100vw - 40px);
+        height: auto;
+        min-height: 100vh;
+        margin: 20px;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(0,0,0,0.05);
+    }
+    
+    .header {
+        margin: -20px -20px 20px -20px;
+        border-radius: 15px 15px 0 0;
+    }
+    
+    .scanner-section,
+    .operation-section {
+        margin: 0 -20px 20px -20px;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+    }
+    
+    .guest-info {
+        margin: 0 -20px;
     }
 }
 

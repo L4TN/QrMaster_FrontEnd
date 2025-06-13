@@ -6,6 +6,13 @@ class DashboardComponent {
         this.refreshInterval = null;
         this.refreshRate = 5000; // 30 seconds
         this.isRefreshing = false;
+        
+        // Pagination properties
+        this.currentPage = 1;
+        this.itemsPerPage = 15;
+        this.totalPages = 1;
+        this.filteredTransactions = [];
+        
         this.init();
     }
 
@@ -41,6 +48,52 @@ class DashboardComponent {
         if (downloadProductsBtn) {
             downloadProductsBtn.addEventListener('click', () => {
                 this.downloadProductsReport();
+            });
+        }
+
+        // Pagination event listeners
+        const itemsPerPageSelect = document.getElementById('items-per-page');
+        if (itemsPerPageSelect) {
+            itemsPerPageSelect.addEventListener('change', (e) => {
+                this.itemsPerPage = parseInt(e.target.value);
+                this.currentPage = 1;
+                this.updateTransactionsPagination();
+            });
+        }
+
+        const firstPageBtn = document.getElementById('first-page-btn');
+        if (firstPageBtn) {
+            firstPageBtn.addEventListener('click', () => {
+                this.currentPage = 1;
+                this.updateTransactionsPagination();
+            });
+        }
+
+        const prevPageBtn = document.getElementById('prev-page-btn');
+        if (prevPageBtn) {
+            prevPageBtn.addEventListener('click', () => {
+                if (this.currentPage > 1) {
+                    this.currentPage--;
+                    this.updateTransactionsPagination();
+                }
+            });
+        }
+
+        const nextPageBtn = document.getElementById('next-page-btn');
+        if (nextPageBtn) {
+            nextPageBtn.addEventListener('click', () => {
+                if (this.currentPage < this.totalPages) {
+                    this.currentPage++;
+                    this.updateTransactionsPagination();
+                }
+            });
+        }
+
+        const lastPageBtn = document.getElementById('last-page-btn');
+        if (lastPageBtn) {
+            lastPageBtn.addEventListener('click', () => {
+                this.currentPage = this.totalPages;
+                this.updateTransactionsPagination();
             });
         }
 
@@ -107,7 +160,7 @@ class DashboardComponent {
                 }
                 
                 this.populateProductsTable();
-                this.populateTransactionsTable();
+                this.setupTransactionsPagination();
                 
                 if (!isRefresh) {
                     this.showDashboard();
@@ -820,15 +873,40 @@ class DashboardComponent {
         });
     }
 
+    setupTransactionsPagination() {
+        // Sort transactions by date (newest first)
+        this.filteredTransactions = this.transactionData
+            .sort((a, b) => new Date(b.Dt_Transacao) - new Date(a.Dt_Transacao));
+        
+        // Calculate total pages
+        this.totalPages = Math.ceil(this.filteredTransactions.length / this.itemsPerPage);
+        
+        // Reset to first page if current page is out of bounds
+        if (this.currentPage > this.totalPages) {
+            this.currentPage = 1;
+        }
+        
+        this.updateTransactionsPagination();
+    }
+
+    updateTransactionsPagination() {
+        this.populateTransactionsTable();
+        this.updatePaginationControls();
+        this.updatePaginationInfo();
+    }
+
     populateTransactionsTable() {
         const tbody = document.getElementById('transactions-tbody');
         tbody.innerHTML = '';
 
-        const recentTransactions = this.transactionData
-            .sort((a, b) => new Date(b.Dt_Transacao) - new Date(a.Dt_Transacao))
-            .slice(0, 20);
+        // Calculate start and end indices for current page
+        const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+        const endIndex = Math.min(startIndex + this.itemsPerPage, this.filteredTransactions.length);
+        
+        // Get transactions for current page
+        const pageTransactions = this.filteredTransactions.slice(startIndex, endIndex);
 
-        recentTransactions.forEach(transaction => {
+        pageTransactions.forEach(transaction => {
             const row = document.createElement('tr');
             
             const date = new Date(transaction.Dt_Transacao);
@@ -846,6 +924,7 @@ class DashboardComponent {
             row.innerHTML = `
                 <td>${formattedDate}</td>
                 <td>${this.formatPhone(transaction.Telefone || '')}</td>
+                <td><span class="guid-text">${transaction.Guuid || transaction.Guuid_Convidado || '-'}</span></td>
                 <td><span class="transaction-type ${typeClass}">${this.capitalizeFirst(operationType)}</span></td>
                 <td class="transaction-value ${valueClass}">${valuePrefix}${this.formatCurrency(transaction.Valor_Transacao || 0)}</td>
                 <td>${transaction.Motivo || '-'}</td>
@@ -854,6 +933,91 @@ class DashboardComponent {
             
             tbody.appendChild(row);
         });
+    }
+
+    updatePaginationControls() {
+        const firstPageBtn = document.getElementById('first-page-btn');
+        const prevPageBtn = document.getElementById('prev-page-btn');
+        const nextPageBtn = document.getElementById('next-page-btn');
+        const lastPageBtn = document.getElementById('last-page-btn');
+        const pageNumbers = document.getElementById('page-numbers');
+
+        // Update button states
+        if (firstPageBtn) firstPageBtn.disabled = this.currentPage <= 1;
+        if (prevPageBtn) prevPageBtn.disabled = this.currentPage <= 1;
+        if (nextPageBtn) nextPageBtn.disabled = this.currentPage >= this.totalPages;
+        if (lastPageBtn) lastPageBtn.disabled = this.currentPage >= this.totalPages;
+
+        // Update page numbers
+        if (pageNumbers) {
+            pageNumbers.innerHTML = this.generatePageNumbers();
+        }
+    }
+
+    generatePageNumbers() {
+        if (this.totalPages <= 1) return '';
+
+        let html = '';
+        const maxVisiblePages = 5;
+        let startPage = Math.max(1, this.currentPage - Math.floor(maxVisiblePages / 2));
+        let endPage = Math.min(this.totalPages, startPage + maxVisiblePages - 1);
+
+        // Adjust start page if we're near the end
+        if (endPage - startPage < maxVisiblePages - 1) {
+            startPage = Math.max(1, endPage - maxVisiblePages + 1);
+        }
+
+        // Add first page and ellipsis if needed
+        if (startPage > 1) {
+            html += `<button class="page-number-btn" data-page="1">1</button>`;
+            if (startPage > 2) {
+                html += `<span class="page-ellipsis">...</span>`;
+            }
+        }
+
+        // Add page numbers
+        for (let i = startPage; i <= endPage; i++) {
+            const isActive = i === this.currentPage ? 'active' : '';
+            html += `<button class="page-number-btn ${isActive}" data-page="${i}">${i}</button>`;
+        }
+
+        // Add last page and ellipsis if needed
+        if (endPage < this.totalPages) {
+            if (endPage < this.totalPages - 1) {
+                html += `<span class="page-ellipsis">...</span>`;
+            }
+            html += `<button class="page-number-btn" data-page="${this.totalPages}">${this.totalPages}</button>`;
+        }
+
+        // Add event listeners to page number buttons
+        setTimeout(() => {
+            document.querySelectorAll('.page-number-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const page = parseInt(e.target.dataset.page);
+                    if (page !== this.currentPage) {
+                        this.currentPage = page;
+                        this.updateTransactionsPagination();
+                    }
+                });
+            });
+        }, 0);
+
+        return html;
+    }
+
+    updatePaginationInfo() {
+        const paginationInfoText = document.getElementById('pagination-info-text');
+        if (paginationInfoText) {
+            const startIndex = (this.currentPage - 1) * this.itemsPerPage + 1;
+            const endIndex = Math.min(this.currentPage * this.itemsPerPage, this.filteredTransactions.length);
+            const total = this.filteredTransactions.length;
+            
+            if (total === 0) {
+                paginationInfoText.textContent = 'Nenhuma transação encontrada';
+            } else {
+                paginationInfoText.textContent = `Mostrando ${startIndex}-${endIndex} de ${total} transações`;
+            }
+        }
     }
 
     formatCurrency(value) {
