@@ -4,7 +4,7 @@ class DashboardComponent {
         this.stockData = [];
         this.charts = {};
         this.refreshInterval = null;
-        this.refreshRate = 5000; // 30 seconds
+        this.refreshRate = 5000; // 5 seconds
         this.isRefreshing = false;
         
         // Pagination properties
