@@ -63,7 +63,7 @@ class AdminComponent {
 
     handleLogout() {
         // Clear session
-        window.SessionService.clearSession();
+        window.SessionService.clear();
         
         // Redirect to login
         window.location.href = '/pages/login/login.component.html';
