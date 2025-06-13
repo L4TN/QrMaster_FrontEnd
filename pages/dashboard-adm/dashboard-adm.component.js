@@ -955,16 +955,14 @@ class DashboardComponent {
             const totalRemaining = productData.reduce((sum, p) => sum + p.remaining, 0);
 
             pdf.setFontSize(10);
-            const summaryText = `Total de Produtos: ${totalProducts} | Vendidos: ${totalSold} | Restantes: ${totalRemaining}`;
-            const revenueText = `Receita Total: ${this.formatCurrency(totalRevenue)}`;
+            const summaryText = `Total de Produtos: ${totalProducts} | Total Vendidos: ${totalSold}`;
             pdf.text(summaryText, pageWidth / 2, 50, { align: 'center' });
-            pdf.text(revenueText, pageWidth / 2, 58, { align: 'center' });
 
-            // Table headers
+            // Table headers - simplified to essential columns only
             let yPosition = 70;
-            const rowHeight = 10;
-            const colWidths = [45, 18, 18, 18, 18, 18, 25, 20]; // Column widths
-            const headers = ['Produto', 'Preco', 'Estoque', 'Vendidos', 'Restante', '% Vendido', 'Receita', 'Status'];
+            const rowHeight = 12;
+            const colWidths = [70, 30, 30, 30]; // Column widths
+            const headers = ['Produto', 'Preco', 'Estoque', 'Vendidos'];
 
             // Draw table header
             pdf.setFillColor(102, 102, 241);
@@ -1023,35 +1021,27 @@ class DashboardComponent {
                 else if (product.soldPercentage >= 20) status = 'Regular';
                 else status = 'Baixo';
 
-                // Row data - clean text to avoid encoding issues
-                const cleanProductName = product.name.replace(/[^\w\s-]/g, '').substring(0, 18);
-                const cleanPrice = product.price.toFixed(2).replace('R$', 'R$ ');
-                const cleanRevenue = product.revenue.toFixed(2).replace('R$', 'R$ ');
+                // Row data - only essential columns
+                const cleanProductName = product.name.replace(/[^\w\s-]/g, '').substring(0, 25);
+                const cleanPrice = 'R$ ' + product.price.toFixed(2);
                 
                 const rowData = [
                     cleanProductName,
                     cleanPrice,
                     product.initialStock.toString(),
-                    product.sold.toString(),
-                    product.remaining.toString(),
-                    product.soldPercentage.toFixed(1) + '%',
-                    cleanRevenue,
-                    status
+                    product.sold.toString()
                 ];
 
                 xPosition = margin + 2;
                 pdf.setFontSize(8);
                 
                 rowData.forEach((data, colIndex) => {
-                    // Color coding for specific columns
-                    if (colIndex === 6) { // Revenue column
-                        pdf.setTextColor(30, 64, 175); // Blue
+                    // Color coding for price column
+                    if (colIndex === 1) { // Price column
+                        pdf.setTextColor(5, 150, 105); // Green
                         pdf.setFont(undefined, 'bold');
-                    } else if (colIndex === 7) { // Status column
-                        if (status === 'Excelente') pdf.setTextColor(5, 150, 105);
-                        else if (status === 'Bom') pdf.setTextColor(8, 145, 178);
-                        else if (status === 'Regular') pdf.setTextColor(217, 119, 6);
-                        else pdf.setTextColor(220, 38, 38);
+                    } else if (colIndex === 3) { // Sold column
+                        pdf.setTextColor(220, 38, 38); // Red
                         pdf.setFont(undefined, 'bold');
                     } else {
                         pdf.setTextColor(0, 0, 0);
@@ -1088,13 +1078,8 @@ class DashboardComponent {
             pdf.setFontSize(10);
             pdf.setFont(undefined, 'bold');
             pdf.text('TOTAIS:', margin + 2, yPosition + 2);
-            pdf.text(`Produtos: ${totalProducts}`, margin + 2, yPosition + 12);
-            pdf.text(`Vendidos: ${totalSold}`, margin + 50, yPosition + 2);
-            pdf.text(`Restantes: ${totalRemaining}`, margin + 50, yPosition + 12);
-            
-            // Clean revenue text
-            const cleanTotalRevenue = totalRevenue.toFixed(2).replace('R$', 'R$ ');
-            pdf.text(`Receita Total: ${cleanTotalRevenue}`, margin + 100, yPosition + 7);
+            pdf.text(`Total de Produtos: ${totalProducts}`, margin + 2, yPosition + 12);
+            pdf.text(`Total Vendidos: ${totalSold}`, margin + 80, yPosition + 7);
 
             // Save PDF
             const filename = `relatorio-produtos-festa-junina-${new Date().toISOString().split('T')[0]}.pdf`;
