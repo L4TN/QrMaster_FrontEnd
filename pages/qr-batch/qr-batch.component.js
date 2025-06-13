@@ -2,13 +2,91 @@ class QrBatchComponent {
     constructor() {
         this.qrCodes = [];
         this.generatedGuids = [];
+        this.currentPage = 1;
+        this.itemsPerPage = 8;
+        this.totalPages = 1;
     }
 
     init() {
         this.setupEventListeners();
         this.updateQRSizeDisplay();
         this.updateStatusDisplay();
+        this.updateGenerateButtonText();
         this.checkAdminAccess();
+    }
+
+    updateGenerateButtonText() {
+        const quantity = parseInt(document.getElementById('qr-quantity').value) || 8;
+        const generateBtn = document.getElementById('generate-btn');
+        if (generateBtn) {
+            generateBtn.textContent = `🎫 Gerar ${quantity} QR Codes`;
+        }
+    }
+
+    async goToPreviousPage() {
+        if (this.currentPage > 1) {
+            this.currentPage--;
+            await this.displayCurrentPage();
+            this.updatePaginationControls();
+        }
+    }
+
+    async goToNextPage() {
+        if (this.currentPage < this.totalPages) {
+            this.currentPage++;
+            await this.displayCurrentPage();
+            this.updatePaginationControls();
+        }
+    }
+
+    updatePaginationControls() {
+        const prevBtn = document.getElementById('prev-page');
+        const nextBtn = document.getElementById('next-page');
+        const pageInfo = document.getElementById('page-info');
+
+        if (prevBtn) prevBtn.disabled = this.currentPage <= 1;
+        if (nextBtn) nextBtn.disabled = this.currentPage >= this.totalPages;
+        if (pageInfo) pageInfo.textContent = `Página ${this.currentPage} de ${this.totalPages}`;
+    }
+
+    async displayCurrentPage() {
+        const qrGrid = document.getElementById('qr-grid');
+        qrGrid.innerHTML = '';
+
+        const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+        const endIndex = Math.min(startIndex + this.itemsPerPage, this.qrCodes.length);
+
+        for (let i = startIndex; i < endIndex; i++) {
+            const qrData = this.qrCodes[i];
+            const cardElement = await this.createDisplayCard(qrData);
+            qrGrid.appendChild(cardElement);
+        }
+    }
+
+    createDisplayCard(qrData) {
+        const printMode = document.getElementById('printMode').value;
+        const card = document.createElement('div');
+        card.className = printMode === 'qr-only' ? 'qr-card qr-only-card' : 'qr-card physical-card';
+        
+        const cardTitle = printMode === 'qr-only' ? `QR Code #${qrData.number}` : `Cartão Festa Junina #${qrData.number}`;
+        
+        card.innerHTML = `
+            <div class="card-preview">
+                <canvas class="card-canvas" width="${qrData.canvas.width}" height="${qrData.canvas.height}"></canvas>
+                <div class="card-number-badge">#${qrData.number}</div>
+            </div>
+            <div class="card-info">
+                <div class="card-title">${cardTitle}</div>
+                <div class="card-guid">${qrData.guid}</div>
+            </div>
+        `;
+
+        // Copy the generated canvas to the display canvas
+        const displayCanvas = card.querySelector('.card-canvas');
+        const displayCtx = displayCanvas.getContext('2d');
+        displayCtx.drawImage(qrData.canvas, 0, 0);
+
+        return card;
     }
 
     checkAdminAccess() {
@@ -32,6 +110,9 @@ class QrBatchComponent {
         const positionMode = document.getElementById('positionMode');
         const fillMode = document.getElementById('fillMode');
         const printMode = document.getElementById('printMode');
+        const prevPageBtn = document.getElementById('prev-page');
+        const nextPageBtn = document.getElementById('next-page');
+        const quantityInput = document.getElementById('qr-quantity');
 
         if (backBtn) {
             backBtn.addEventListener('click', () => {
@@ -44,7 +125,7 @@ class QrBatchComponent {
         }
 
         if (downloadBtn) {
-            downloadBtn.addEventListener('click', () => this.downloadPdf());
+            downloadBtn.addEventListener('click', () => this.downloadPdfs());
         }
 
         if (previewBtn) {
@@ -65,6 +146,18 @@ class QrBatchComponent {
 
         if (printMode) {
             printMode.addEventListener('change', () => this.togglePrintMode());
+        }
+
+        if (prevPageBtn) {
+            prevPageBtn.addEventListener('click', () => this.goToPreviousPage());
+        }
+
+        if (nextPageBtn) {
+            nextPageBtn.addEventListener('click', () => this.goToNextPage());
+        }
+
+        if (quantityInput) {
+            quantityInput.addEventListener('input', () => this.updateGenerateButtonText());
         }
     }
 
@@ -225,23 +318,27 @@ class QrBatchComponent {
     async generateQrCodes() {
         const loadingIndicator = document.getElementById('loading-indicator');
         const qrGrid = document.getElementById('qr-grid');
+        const paginationControls = document.getElementById('pagination-controls');
         const generateBtn = document.getElementById('generate-btn');
         const downloadBtn = document.getElementById('download-pdf-btn');
+        const quantity = parseInt(document.getElementById('qr-quantity').value) || 8;
 
         try {
             // Show loading
             loadingIndicator.style.display = 'block';
             qrGrid.style.display = 'none';
+            paginationControls.style.display = 'none';
             generateBtn.disabled = true;
             downloadBtn.disabled = true;
 
             // Clear previous data
             this.qrCodes = [];
             this.generatedGuids = [];
+            this.currentPage = 1;
             qrGrid.innerHTML = '';
 
-            // Generate 8 GUIDs
-            for (let i = 1; i <= 8; i++) {
+            // Generate GUIDs based on quantity
+            for (let i = 1; i <= quantity; i++) {
                 const guid = this.generateGuid();
                 this.generatedGuids.push(guid);
             }
@@ -272,10 +369,6 @@ class QrBatchComponent {
                 const qr = qrcode(0, 'M');
                 qr.addData(guid);
                 qr.make();
-                
-                // Create card element with positioned QR code
-                const cardElement = await this.createQrCard(i + 1, guid, qr);
-                qrGrid.appendChild(cardElement);
                 
                 // Generate the final image for PDF based on print mode
                 const printMode = document.getElementById('printMode').value;
@@ -320,19 +413,31 @@ class QrBatchComponent {
                 this.qrCodes.push({
                     number: i + 1,
                     guid: guid,
+                    canvas: cardCanvas,
                     cardImageDataUrl: cardImageDataUrl
                 });
 
                 // Small delay to show progress
-                await new Promise(resolve => setTimeout(resolve, 100));
+                await new Promise(resolve => setTimeout(resolve, 50));
             }
+
+            // Setup pagination
+            this.totalPages = Math.ceil(this.qrCodes.length / this.itemsPerPage);
+            this.currentPage = 1;
 
             // Show results
             loadingIndicator.style.display = 'none';
             qrGrid.style.display = 'grid';
+            
+            if (this.totalPages > 1) {
+                paginationControls.style.display = 'flex';
+                this.updatePaginationControls();
+            }
+            
+            this.displayCurrentPage();
             downloadBtn.disabled = false;
             
-            this.showMessage('8 QR Codes gerados e registrados com sucesso!', 'success');
+            this.showMessage(`${quantity} QR Codes gerados e registrados com sucesso!`, 'success');
 
         } catch (error) {
             console.error('Error generating QR codes:', error);
@@ -727,7 +832,7 @@ class QrBatchComponent {
         return canvas.toDataURL('image/png');
     }
 
-    async downloadPdf() {
+    async downloadPdfs() {
         if (this.qrCodes.length === 0) {
             this.showMessage('Nenhum QR Code para download. Gere os códigos primeiro.', 'warning');
             return;
@@ -737,12 +842,8 @@ class QrBatchComponent {
             const printMode = document.getElementById('printMode').value;
             const downloadBtn = document.getElementById('download-pdf-btn');
             downloadBtn.disabled = true;
-            downloadBtn.textContent = '📄 Gerando PDF...';
+            downloadBtn.textContent = '📄 Gerando PDFs...';
 
-            // Create PDF
-            const { jsPDF } = window.jspdf;
-            const pdf = new jsPDF('p', 'mm', 'a4');
-            
             // A4 dimensions: 210mm x 297mm
             const pageWidth = 210;
             const pageHeight = 297;
@@ -769,78 +870,97 @@ class QrBatchComponent {
             const startX = (pageWidth - (cardsPerRow * cardWidth + (cardsPerRow - 1) * margin)) / 2;
             const startY = (pageHeight - (cardsPerCol * cardHeight + (cardsPerCol - 1) * margin)) / 2;
 
-            // Add title
-            pdf.setFontSize(16);
-            pdf.setFont(undefined, 'bold');
-            const title = printMode === 'qr-only' ? 'QR Codes Festa Junina' : 'Cartões Festa Junina com QR Codes';
-            pdf.text(title, pageWidth / 2, 15, { align: 'center' });
-            
-            // Add generation date
-            pdf.setFontSize(10);
-            pdf.setFont(undefined, 'normal');
-            const date = new Date().toLocaleDateString('pt-BR');
-            pdf.text(`Gerado em: ${date}`, pageWidth / 2, 22, { align: 'center' });
+            // Calculate number of PDFs needed (8 cards per PDF)
+            const cardsPerPdf = 8;
+            const totalPdfs = Math.ceil(this.qrCodes.length / cardsPerPdf);
 
-            // Process cards in batches per page
-            for (let pageIndex = 0; pageIndex < Math.ceil(this.qrCodes.length / totalCardsPerPage); pageIndex++) {
-                if (pageIndex > 0) {
-                    pdf.addPage();
-                }
+            for (let pdfIndex = 0; pdfIndex < totalPdfs; pdfIndex++) {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
                 
-                const startCardIndex = pageIndex * totalCardsPerPage;
-                const endCardIndex = Math.min(startCardIndex + totalCardsPerPage, this.qrCodes.length);
+                const startCardIndex = pdfIndex * cardsPerPdf;
+                const endCardIndex = Math.min(startCardIndex + cardsPerPdf, this.qrCodes.length);
+                const cardsInThisPdf = endCardIndex - startCardIndex;
+
+                // Add title
+                pdf.setFontSize(16);
+                pdf.setFont(undefined, 'bold');
+                const title = printMode === 'qr-only' ? 'QR Codes Festa Junina' : 'Cartões Festa Junina com QR Codes';
+                pdf.text(title, pageWidth / 2, 15, { align: 'center' });
                 
-                for (let i = startCardIndex; i < endCardIndex; i++) {
-                    const cardData = this.qrCodes[i];
-                    const cardIndex = i - startCardIndex;
-                    const row = Math.floor(cardIndex / cardsPerRow);
-                    const col = cardIndex % cardsPerRow;
+                // Add generation date and PDF info
+                pdf.setFontSize(10);
+                pdf.setFont(undefined, 'normal');
+                const date = new Date().toLocaleDateString('pt-BR');
+                pdf.text(`Gerado em: ${date}`, pageWidth / 2, 22, { align: 'center' });
+                pdf.text(`PDF ${pdfIndex + 1} de ${totalPdfs} - Cartões ${startCardIndex + 1} a ${endCardIndex}`, pageWidth / 2, 28, { align: 'center' });
+
+                // Process cards in batches per page within this PDF
+                for (let pageIndex = 0; pageIndex < Math.ceil(cardsInThisPdf / totalCardsPerPage); pageIndex++) {
+                    if (pageIndex > 0) {
+                        pdf.addPage();
+                    }
                     
-                    const x = startX + col * (cardWidth + margin);
-                    const y = startY + row * (cardHeight + margin);
+                    const pageStartIndex = startCardIndex + (pageIndex * totalCardsPerPage);
+                    const pageEndIndex = Math.min(pageStartIndex + totalCardsPerPage, endCardIndex);
                     
-                    // Add the complete card image with positioned QR code
-                    try {
-                        pdf.addImage(cardData.cardImageDataUrl, 'PNG', x, y, cardWidth, cardHeight);
-                    } catch (imgError) {
-                        console.warn('Could not add card image:', imgError);
-                        // Draw fallback rectangle
-                        pdf.setFillColor(240, 240, 240);
-                        pdf.rect(x, y, cardWidth, cardHeight, 'F');
-                        pdf.setDrawColor(0, 0, 0);
-                        pdf.rect(x, y, cardWidth, cardHeight);
+                    for (let i = pageStartIndex; i < pageEndIndex; i++) {
+                        const cardData = this.qrCodes[i];
+                        const cardIndex = i - pageStartIndex;
+                        const row = Math.floor(cardIndex / cardsPerRow);
+                        const col = cardIndex % cardsPerRow;
                         
-                        // Add card number as fallback
-                        pdf.setFontSize(12);
-                        pdf.setFont(undefined, 'bold');
-                        pdf.text(`Cartão #${cardData.number}`, x + cardWidth/2, y + cardHeight/2, { align: 'center' });
+                        const x = startX + col * (cardWidth + margin);
+                        const y = startY + row * (cardHeight + margin);
                         
-                        // Add GUID as fallback
-                        pdf.setFontSize(8);
-                        pdf.setFont(undefined, 'normal');
-                        const guidLines = this.splitTextToFit(cardData.guid, cardWidth - 10, pdf);
-                        guidLines.forEach((line, lineIndex) => {
-                            pdf.text(line, x + cardWidth/2, y + cardHeight/2 + 10 + (lineIndex * 5), { align: 'center' });
-                        });
+                        // Add the complete card image with positioned QR code
+                        try {
+                            pdf.addImage(cardData.cardImageDataUrl, 'PNG', x, y, cardWidth, cardHeight);
+                        } catch (imgError) {
+                            console.warn('Could not add card image:', imgError);
+                            // Draw fallback rectangle
+                            pdf.setFillColor(240, 240, 240);
+                            pdf.rect(x, y, cardWidth, cardHeight, 'F');
+                            pdf.setDrawColor(0, 0, 0);
+                            pdf.rect(x, y, cardWidth, cardHeight);
+                            
+                            // Add card number as fallback
+                            pdf.setFontSize(12);
+                            pdf.setFont(undefined, 'bold');
+                            pdf.text(`Cartão #${cardData.number}`, x + cardWidth/2, y + cardHeight/2, { align: 'center' });
+                            
+                            // Add GUID as fallback
+                            pdf.setFontSize(8);
+                            pdf.setFont(undefined, 'normal');
+                            const guidLines = this.splitTextToFit(cardData.guid, cardWidth - 10, pdf);
+                            guidLines.forEach((line, lineIndex) => {
+                                pdf.text(line, x + cardWidth/2, y + cardHeight/2 + 10 + (lineIndex * 5), { align: 'center' });
+                            });
+                        }
                     }
                 }
-            }
 
-            // Save PDF
-            const filenamePrefix = printMode === 'qr-only' ? 'qrcodes' : 'cartoes';
-            const filename = `${filenamePrefix}-festa-junina-${new Date().toISOString().split('T')[0]}.pdf`;
-            pdf.save(filename);
+                // Save PDF
+                const filenamePrefix = printMode === 'qr-only' ? 'qrcodes' : 'cartoes';
+                const filename = `${filenamePrefix}-festa-junina-${pdfIndex + 1}-de-${totalPdfs}-${new Date().toISOString().split('T')[0]}.pdf`;
+                pdf.save(filename);
+                
+                // Small delay between downloads
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
             
-            const successMessage = printMode === 'qr-only' ? 'PDF com QR Codes gerado com sucesso!' : 'PDF com cartões físicos gerado com sucesso!';
+            const successMessage = printMode === 'qr-only' ? 
+                `${totalPdfs} PDFs com QR Codes gerados com sucesso!` : 
+                `${totalPdfs} PDFs com cartões físicos gerados com sucesso!`;
             this.showMessage(successMessage, 'success');
 
         } catch (error) {
-            console.error('Error generating PDF:', error);
-            this.showMessage('Erro ao gerar PDF. Tente novamente.', 'error');
+            console.error('Error generating PDFs:', error);
+            this.showMessage('Erro ao gerar PDFs. Tente novamente.', 'error');
         } finally {
             const downloadBtn = document.getElementById('download-pdf-btn');
             downloadBtn.disabled = false;
-            downloadBtn.textContent = '📄 Download PDF';
+            downloadBtn.textContent = '📄 Download PDFs';
         }
     }
 
