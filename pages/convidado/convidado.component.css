@@ -299,6 +299,10 @@ header h1 {
     color: #ef4444;
 }
 
+.transaction-amount.refund {
+    color: #f59e0b;
+}
+
 .transaction-details {
     display: flex;
     justify-content: space-between;

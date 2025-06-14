@@ -466,8 +466,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <span class="transaction-description">${description}</span>
                                 <span class="transaction-date">${formattedDate}</span>
                             </div>
-                            <span class="transaction-amount credit">
-                                + ${window.formatCurrency(parseFloat(transactionValue))}
+                            <span class="transaction-amount refund">
+                                ${window.formatCurrency(parseFloat(transactionValue))}
                             </span>
                         </div>
                         <div class="transaction-details">
