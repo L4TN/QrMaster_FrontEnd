@@ -786,22 +786,24 @@ class DashboardComponent {
         productData.forEach(product => {
             const row = document.createElement('tr');
             
-            // Determine stock status based on remaining quantity
+            // Determine stock status based on percentage of remaining stock
             let stockStatus, stockClass;
-            if (product.remaining === 0) {
-                stockStatus = 'Esgotado';
+            const remainingPercentage = product.initialStock > 0 ? (product.remaining / product.initialStock * 100) : 0;
+            
+            if (remainingPercentage === 0) {
+                stockStatus = 'Esgotado (0%)';
                 stockClass = 'stock-out';
-            } else if (product.remaining <= 5) {
-                stockStatus = 'Crítico';
+            } else if (remainingPercentage <= 10) {
+                stockStatus = `Crítico (${remainingPercentage.toFixed(1)}%)`;
                 stockClass = 'stock-critical';
-            } else if (product.remaining <= 20) {
-                stockStatus = 'Baixo';
+            } else if (remainingPercentage <= 25) {
+                stockStatus = `Baixo (${remainingPercentage.toFixed(1)}%)`;
                 stockClass = 'stock-low';
-            } else if (product.remaining <= 50) {
-                stockStatus = 'Médio';
+            } else if (remainingPercentage <= 50) {
+                stockStatus = `Médio (${remainingPercentage.toFixed(1)}%)`;
                 stockClass = 'stock-medium';
             } else {
-                stockStatus = 'Alto';
+                stockStatus = `Alto (${remainingPercentage.toFixed(1)}%)`;
                 stockClass = 'stock-high';
             }
 
@@ -925,7 +927,7 @@ class DashboardComponent {
                 : '-';
             
             // Format GUID display
-            const guidDisplay = transaction.Guuid || transaction.Guuid_Convidado || '-';
+            const guidDisplay = transaction.Guuid_Convidado || '-'; // transaction.Guuid ||
             
             row.innerHTML = `
                 <td>${formattedDate}</td>

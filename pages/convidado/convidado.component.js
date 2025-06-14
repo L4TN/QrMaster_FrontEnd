@@ -472,7 +472,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                         <div class="transaction-details">
                             ${previousBalanceDisplay}
-                            <small>Saldo atual: ${window.formatCurrency(parseFloat(currentBalance))}</small>
+                            <small>Valor Solicitado: ${window.formatCurrency(parseFloat(transactionValue))}</small>
                         </div>
                     `;
                     
