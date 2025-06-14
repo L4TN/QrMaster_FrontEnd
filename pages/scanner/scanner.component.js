@@ -68,6 +68,22 @@ class ScannerComponent {
                 return;
             }
 
+            // Clear any existing scanner instance first
+            if (this.state.html5QrCode) {
+                try {
+                    await this.state.html5QrCode.stop();
+                } catch (error) {
+                    console.warn('Error stopping existing scanner:', error);
+                }
+                this.state.html5QrCode = null;
+            }
+
+            // Clear the QR reader container
+            const qrReader = document.getElementById('qr-reader');
+            if (qrReader) {
+                qrReader.innerHTML = '';
+            }
+
             this.state.html5QrCode = new Html5Qrcode("qr-reader");
             
             // Try different camera configurations
@@ -398,11 +414,6 @@ class ScannerComponent {
                         <button id="credit-btn" class="credit-btn">Creditar</button>
                     </div>
                 </div>
-                <div class="credit-input-group">
-                    <div class="input-container">
-                        <button id="refund-btn" class="btn-danger">💸 Solicitar Extorno</button>
-                    </div>
-                </div>
             `;
         } else if (attendantRole === window.CONFIG.ROLES.BOOTH_ATTENDANT) {
             const availableProducts = this.getAvailableProducts();
@@ -450,6 +461,11 @@ class ScannerComponent {
                         </div>
                     </div>
                 </div>
+                <div class="credit-input-group">
+                    <div class="input-container">
+                        <button id="refund-btn" class="btn-danger">💸 Solicitar Estorno</button>
+                    </div>
+                </div>
             `;
         }
 
@@ -464,12 +480,8 @@ class ScannerComponent {
 
         if (attendantRole === window.CONFIG.ROLES.ENTRY_ATTENDANT) {
             const creditBtn = document.getElementById('credit-btn');
-            const refundBtn = document.getElementById('refund-btn');
             if (creditBtn) {
                 creditBtn.addEventListener('click', () => this.handleCreditBalance());
-            }
-            if (refundBtn) {
-                refundBtn.addEventListener('click', () => this.handleRefundBalance());
             }
         } else if (attendantRole === window.CONFIG.ROLES.BOOTH_ATTENDANT) {
             // Initialize selected products array
@@ -495,6 +507,11 @@ class ScannerComponent {
                         this.handleQuantityChange(button);
                     });
                 });
+
+                const refundBtn = document.getElementById('refund-btn');
+                if (refundBtn) {
+                    refundBtn.addEventListener('click', () => this.handleRefundBalance());
+                }
             }, 100);
         }
 
@@ -753,17 +770,46 @@ class ScannerComponent {
         document.getElementById('operation-section').classList.add('hidden');
         
         if (this.state.html5QrCode) {
-            // Check if scanner is running before trying to stop it
-            if (this.state.html5QrCode.getState() === Html5QrcodeScannerState.SCANNING) {
+            try {
+                // Always try to stop the scanner first, regardless of state
                 this.state.html5QrCode.stop()
-                    .then(() => this.initScanner())
-                    .catch(console.error);
-            } else {
-                // Scanner is not running, just initialize it
+                    .then(() => {
+                        // Clear the scanner instance
+                        this.state.html5QrCode = null;
+                        // Clear the QR reader container
+                        const qrReader = document.getElementById('qr-reader');
+                        if (qrReader) {
+                            qrReader.innerHTML = '';
+                        }
+                        // Initialize new scanner
+                        this.initScanner();
+                    })
+                    .catch((error) => {
+                        console.warn('Error stopping scanner:', error);
+                        // Even if stop fails, clear and reinitialize
+                        this.state.html5QrCode = null;
+                        const qrReader = document.getElementById('qr-reader');
+                        if (qrReader) {
+                            qrReader.innerHTML = '';
+                        }
+                        this.initScanner();
+                    });
+            } catch (error) {
+                console.warn('Error in scanner restart:', error);
+                // Force cleanup and reinitialize
+                this.state.html5QrCode = null;
+                const qrReader = document.getElementById('qr-reader');
+                if (qrReader) {
+                    qrReader.innerHTML = '';
+                }
                 this.initScanner();
             }
         } else {
-            // No scanner instance, create new one
+            // No scanner instance, just clear container and create new one
+            const qrReader = document.getElementById('qr-reader');
+            if (qrReader) {
+                qrReader.innerHTML = '';
+            }
             this.initScanner();
         }
     }
@@ -840,29 +886,48 @@ class ScannerComponent {
             guestInfoEl.innerHTML = '';
         }
 
-        // Restart the scanner with proper state checking
+        // Restart the scanner with proper cleanup
         if (this.state.html5QrCode) {
             try {
-                // Check if scanner is running before trying to stop it
-                if (this.state.html5QrCode.getState() === Html5QrcodeScannerState.SCANNING) {
-                    this.state.html5QrCode.stop()
-                        .then(() => this.initScanner())
-                        .catch(error => {
-                            console.error('Error stopping scanner:', error);
-                            this.initScanner();
-                        });
-                } else {
-                    // Scanner is not running, just initialize it
-                    this.initScanner();
-                }
+                // Always try to stop the scanner first
+                this.state.html5QrCode.stop()
+                    .then(() => {
+                        // Clear the scanner instance
+                        this.state.html5QrCode = null;
+                        // Clear the QR reader container
+                        const qrReader = document.getElementById('qr-reader');
+                        if (qrReader) {
+                            qrReader.innerHTML = '';
+                        }
+                        // Initialize new scanner
+                        this.initScanner();
+                    })
+                    .catch(error => {
+                        console.warn('Error stopping scanner:', error);
+                        // Even if stop fails, clear and reinitialize
+                        this.state.html5QrCode = null;
+                        const qrReader = document.getElementById('qr-reader');
+                        if (qrReader) {
+                            qrReader.innerHTML = '';
+                        }
+                        this.initScanner();
+                    });
             } catch (error) {
-                console.error('Error checking scanner state:', error);
-                // If we can't check state, try to initialize a new scanner
+                console.warn('Error in scanner reset:', error);
+                // Force cleanup and reinitialize
                 this.state.html5QrCode = null;
+                const qrReader = document.getElementById('qr-reader');
+                if (qrReader) {
+                    qrReader.innerHTML = '';
+                }
                 this.initScanner();
             }
         } else {
-            // No scanner instance, create new one
+            // No scanner instance, just clear container and create new one
+            const qrReader = document.getElementById('qr-reader');
+            if (qrReader) {
+                qrReader.innerHTML = '';
+            }
             this.initScanner();
         }
     }

@@ -280,7 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const modalHtml = `
             <div id="refund-modal" class="modal refund-modal">
                 <div class="modal-content">
-                    <h2>💸 Solicitar Extorno</h2>
+                    <h2>💸 Solicitar Estorno</h2>
                     <p><strong>Seu Telefone:</strong> ${guestData.telefone}</p>
                     <p><strong>Saldo Atual:</strong> R$ ${guestData.saldo.toFixed(2)}</p>
                     
