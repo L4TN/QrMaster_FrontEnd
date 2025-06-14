@@ -452,6 +452,19 @@ class ScannerComponent {
                                     <div class="total-value">R$ <span id="total-amount">0,00</span></div>
                                 </div>
                                 <button id="debit-selected-btn" class="debit-btn" disabled>
+                                    💳 Debitar Selecionados
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="alternative-debit-section" style="margin-top: 20px; padding-top: 20px; border-top: 2px solid #e2e8f0;">
+                            <label style="font-size: 0.9rem; margin-bottom: 8px; display: block; color: #6b7280;">Ou débito manual:</label>
+                            <div class="input-container">
+                                <select id="product-select" style="width: 100%; padding: 12px 15px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 1rem; background: white; margin-bottom: 10px;">
+                                    <option value="">Selecione um produto</option>
+                                    ${productOptions}
+                                </select>
+                                <button id="debit-btn" class="debit-btn" disabled>
                                     💳 Debitar
                                 </button>
                             </div>
@@ -508,6 +521,18 @@ class ScannerComponent {
                 const refundBtn = document.getElementById('refund-btn');
                 if (refundBtn) {
                     refundBtn.addEventListener('click', () => this.handleRefundBalance());
+                }
+
+                // Setup manual debit functionality
+                const productSelect = document.getElementById('product-select');
+                const debitBtn = document.getElementById('debit-btn');
+                
+                if (productSelect && debitBtn) {
+                    productSelect.addEventListener('change', () => {
+                        debitBtn.disabled = !productSelect.value;
+                    });
+                    
+                    debitBtn.addEventListener('click', () => this.handleSingleProductDebit());
                 }
             }, 100);
         }
@@ -1385,6 +1410,55 @@ class ScannerComponent {
     async handleRefundBalance() {
         // Show detailed refund modal directly
         this.showRefundModal();
+    }
+
+    async handleSingleProductDebit() {
+        const productSelect = document.getElementById('product-select');
+        if (!productSelect || !productSelect.value) {
+            this.showMessage('Selecione um produto', 'error');
+            return;
+        }
+
+        const selectedOption = productSelect.options[productSelect.selectedIndex];
+        const productPrice = parseFloat(selectedOption.dataset.price);
+        const productName = selectedOption.dataset.name;
+
+        if (productPrice > this.state.currentGuestData.saldo) {
+            this.showMessage('Saldo insuficiente', 'error');
+            return;
+        }
+
+        this.showConfirmationModal('debit', productPrice, productName, async () => {
+            try {
+                this.showLoadingState();
+                
+                await window.ApiService.debitBalance(
+                    this.state.currentGuestData.telefone, 
+                    productPrice, 
+                    productName,
+                    this.state.attendant.atendente_id || this.state.attendant.Id,
+                    this.state.currentGuid // Pass GUID if available
+                );
+
+                this.showMessage('Produto debitado com sucesso', 'success');
+                
+                // Reset selection
+                productSelect.value = '';
+                document.getElementById('debit-btn').disabled = true;
+                
+                // Refresh guest data using GUID as primary key if available
+                await this.processGuestData(
+                    this.state.currentGuid ? null : this.state.currentGuestData.telefone,
+                    this.state.currentGuid
+                );
+                
+            } catch (error) {
+                console.error('Erro ao debitar produto:', error);
+                this.showMessage(error.message || 'Erro ao debitar produto', 'error');
+            } finally {
+                this.hideLoadingState();
+            }
+        });
     }
 
     async processRefundFromModal() {
