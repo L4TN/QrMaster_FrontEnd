@@ -471,10 +471,8 @@ class ScannerComponent {
                         </div>
                     </div>
                 </div>
-                <div class="credit-input-group">
-                    <div class="input-container">
-                        <button id="refund-btn" class="btn-danger">💸 Solicitar Estorno</button>
-                    </div>
+                <div class="refund-section" style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
+                    <button id="refund-btn" class="btn-refund-small">💸 Solicitar Estorno</button>
                 </div>
             `;
         }
