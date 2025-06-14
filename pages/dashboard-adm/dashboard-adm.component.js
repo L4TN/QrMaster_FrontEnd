@@ -133,10 +133,9 @@ class DashboardComponent {
                 this.transactionData = dashboardResponse.transacoes.filter(transaction => {
                     return transaction.Dt_Transacao && 
                            transaction.Valor_Transacao !== undefined && 
-                           transaction.Telefone && 
-                           transaction.Telefone > 0 &&
-                           transaction.Guuid &&
-                           transaction.Guuid.length > 10; // Valid GUID should be longer than 10 chars
+                           ((transaction.Telefone && transaction.Telefone !== "N/A" && transaction.Telefone > 0) || 
+                            (transaction.Guuid && transaction.Guuid.length > 10) || 
+                            (transaction.Guuid_Convidado && transaction.Guuid_Convidado.length > 10)); // Valid transaction should have phone or GUID
                 });
                 
                 // Process stock data - handle both direct array and wrapped response
@@ -921,10 +920,18 @@ class DashboardComponent {
             const valueClass = operationType === 'credito' ? 'positive' : 'negative';
             const valuePrefix = operationType === 'credito' ? '+' : '-';
             
+            // Format phone display
+            const phoneDisplay = transaction.Telefone && transaction.Telefone !== "N/A" 
+                ? this.formatPhone(transaction.Telefone) 
+                : '-';
+            
+            // Format GUID display
+            const guidDisplay = transaction.Guuid || transaction.Guuid_Convidado || '-';
+            
             row.innerHTML = `
                 <td>${formattedDate}</td>
-                <td>${this.formatPhone(transaction.Telefone || '')}</td>
-                <td><span class="guid-text">${transaction.Guuid || transaction.Guuid_Convidado || '-'}</span></td>
+                <td>${phoneDisplay}</td>
+                <td><span class="guid-text">${guidDisplay}</span></td>
                 <td><span class="transaction-type ${typeClass}">${this.capitalizeFirst(operationType)}</span></td>
                 <td class="transaction-value ${valueClass}">${valuePrefix}${this.formatCurrency(transaction.Valor_Transacao || 0)}</td>
                 <td>${transaction.Motivo || '-'}</td>
