@@ -203,8 +203,7 @@ class ScannerComponent {
             // Check if it's a GUID or phone number
             if (this.isValidGuid(decodedText)) {
                 // Check if GUID already exists in the system
-                try {
-                    debugger
+                try {             
 
                     const existingGuidData = await window.ApiService.getUserByPhone(null, decodedText);
                     
@@ -794,7 +793,7 @@ class ScannerComponent {
             try {
                 this.showLoadingState();
                 
-                debugger
+                
 
                 const result = await window.ApiService.creditBalance(
                     this.state.currentGuestData.telefone, 

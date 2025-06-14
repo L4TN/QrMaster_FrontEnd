@@ -11,8 +11,7 @@ class LoginComponent {
         this.invalidPatterns = Array.from({ length: 10 }, (_, i) => `${i}`.repeat(11));
     }
 
-    init() {
-        debugger
+    init() {   
         this.clearSession();
         this.cacheElements();
         this.setupEventListeners();
@@ -20,14 +19,12 @@ class LoginComponent {
         this.elements.phoneInput.focus();
     }
 
-    clearSession() {
-        debugger
+    clearSession() {      
         localStorage.removeItem('currentUser');
         window.SessionService?.clear();
     }
 
-    cacheElements() {
-        debugger
+    cacheElements() {    
         const ids = ['qr-scanner-btn', 'phone-input', 'login-btn', 'error-message', 'error-text', 'loading-indicator'];
         ids.forEach(id => {
             this.elements[id.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = document.getElementById(id);
@@ -35,12 +32,12 @@ class LoginComponent {
     }
 
     setupPhoneMask() {
-        debugger
+        
         $('#phone-input').mask('(00) 90000-0000', { placeholder: '(11) 99999-9999' });
     }
 
     setupEventListeners() {
-        debugger
+        
         this.elements.qrScannerBtn?.addEventListener('click', () => this.handleQrScanner());
         this.elements.loginBtn.addEventListener('click', () => this.handleLogin());
         this.elements.phoneInput.addEventListener('input', () => this.updateButtonState());
@@ -53,7 +50,7 @@ class LoginComponent {
     }
 
     async handleQrScanner() {
-        debugger
+        
         try {
             const template = await this.loadTemplate('qr-scanner-template.html');
             document.querySelector('.login-container').innerHTML = template;

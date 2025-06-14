@@ -1,6 +1,5 @@
 class ApiService {
-    static async getUserByPhone(phone = null, guuid = null) {
-        debugger
+    static async getUserByPhone(phone = null, guuid = null) {     
         let url = `${window.CONFIG.API.BASE_URL}${window.CONFIG.API.ENDPOINTS.USER}`;
         const params = [];
 
@@ -26,7 +25,6 @@ class ApiService {
         });
         
         const result = await this._handleResponse(response);
-        debugger
         // Map the new lowercase API response to the expected format
         if (result && (result.encontrado || result.criado)) {
             return {
@@ -162,7 +160,6 @@ class ApiService {
     }
     
     static async _handleResponse(response) {
-        debugger
         if (!response.ok) {
             // Handle different status codes based on new API documentation
             if (response.status === 404) {

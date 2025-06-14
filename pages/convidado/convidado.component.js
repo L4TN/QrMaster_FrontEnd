@@ -3,7 +3,6 @@ let guestData = null;
 let qrGenerator = null;
 
 document.addEventListener('DOMContentLoaded', () => {
-    debugger
     guestData = window.SessionService.getUser();
     userRole = window.SessionService.getUserRole();
 

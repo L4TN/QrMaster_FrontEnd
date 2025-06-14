@@ -23,8 +23,7 @@ class DashboardComponent {
         this.startAutoRefresh();
     }
 
-    checkAdminAccess() {
-        debugger
+    checkAdminAccess() {  
         const user = window.SessionService.getUser();
         const userRole = window.SessionService.getUserRoleADM();
         

@@ -15,7 +15,6 @@ class AdminComponent {
     }
 
     checkAdminAccess() {
-        debugger
         const user = window.SessionService.getUser();
         const userRole = window.SessionService.getUserRoleADM();
         
