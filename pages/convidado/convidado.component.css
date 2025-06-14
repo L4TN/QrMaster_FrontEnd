@@ -218,7 +218,18 @@ header h1 {
     font-size: 1.2rem;
 }
 
-#transactions-list {
+/* Refunds Section */
+.refunds {
+    margin-top: 30px;
+}
+
+.refunds h3 {
+    color: #2d3748;
+    margin-bottom: 20px;
+    font-size: 1.2rem;
+}
+
+#transactions-list, #refunds-list {
     list-style: none;
     padding: 0;
     margin: 0;

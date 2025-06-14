@@ -63,6 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     
                     if (hasTransactionHistoryChanged(guestData.historico, updatedUserData.historico)) {
                         loadTransactionHistory(updatedUserData.historico);
+                        loadRefundHistory(updatedUserData.historico);
                     }
                     
                     Object.assign(guestData, updatedUserData);
@@ -344,62 +345,149 @@ document.addEventListener('DOMContentLoaded', () => {
         if (history && history.length > 0) {
             transactionsList.innerHTML = ''; 
             
-            history.forEach(transaction => {
-                const li = document.createElement('li');
-                li.className = 'transaction-item';
-                
-                // Handle both old and new field names
-                const dateField = transaction.dt_transacao || transaction.Dt_Transacao;
-                const date = new Date(dateField);
-                const formattedDate = date.toLocaleDateString('pt-BR', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
-                
-                // Handle both old and new field names
+            // Filter out refund transactions (estorno)
+            const regularTransactions = history.filter(transaction => {
+                const motivo = transaction.motivo || transaction.Motivo;
                 const operationType = transaction.tipo_operacao || transaction.Tipo_Operacao;
-                const isCredit = operationType && operationType.toLowerCase() === 'credito';
-                const icon = isCredit ? '💰' : '🛒';
-                const typeClass = isCredit ? 'credit' : 'debit';
-                const sign = isCredit ? '+' : '-';
-                
-                // Handle both old and new field names
-                const product = transaction.produto || transaction.Produto;
-                const description = product || (isCredit ? 'Crédito adicionado' : 'Débito realizado');
-                
-                // Handle both old and new field names
-                const transactionValue = transaction.valor_transacao || transaction.Valor_Transacao;
-                const previousBalance = transaction.saldo_anterior || transaction.Saldo_Anterior;
-                const currentBalance = transaction.saldo_atual || transaction.Saldo_Atual;
-                
-                li.innerHTML = `
-                    <div class="transaction-header">
-                        <span class="transaction-icon">${icon}</span>
-                        <div class="transaction-info">
-                            <span class="transaction-description">${description}</span>
-                            <span class="transaction-date">${formattedDate}</span>
-                        </div>
-                        <span class="transaction-amount ${typeClass}">
-                            ${sign} ${window.formatCurrency(parseFloat(transactionValue))}
-                        </span>
-                    </div>
-                    <div class="transaction-details">
-                        <small>Saldo anterior: ${window.formatCurrency(parseFloat(previousBalance))}</small>
-                        <small>Saldo atual: ${window.formatCurrency(parseFloat(currentBalance))}</small>
-                    </div>
-                `;
-                
-                transactionsList.appendChild(li);
+                return !motivo && operationType && operationType.toLowerCase() !== 'estorno';
             });
+            
+            if (regularTransactions.length > 0) {
+                regularTransactions.forEach(transaction => {
+                    const li = document.createElement('li');
+                    li.className = 'transaction-item';
+                    
+                    // Handle both old and new field names
+                    const dateField = transaction.dt_transacao || transaction.Dt_Transacao;
+                    const date = new Date(dateField);
+                    const formattedDate = date.toLocaleDateString('pt-BR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    
+                    // Handle both old and new field names
+                    const operationType = transaction.tipo_operacao || transaction.Tipo_Operacao;
+                    const isCredit = operationType && operationType.toLowerCase() === 'credito';
+                    const icon = isCredit ? '💰' : '🛒';
+                    const typeClass = isCredit ? 'credit' : 'debit';
+                    const sign = isCredit ? '+' : '-';
+                    
+                    // Handle both old and new field names
+                    const product = transaction.produto || transaction.Produto;
+                    const description = product || (isCredit ? 'Crédito adicionado' : 'Débito realizado');
+                    
+                    // Handle both old and new field names
+                    const transactionValue = transaction.valor_transacao || transaction.Valor_Transacao;
+                    const previousBalance = transaction.saldo_anterior || transaction.Saldo_Anterior;
+                    const currentBalance = transaction.saldo_atual || transaction.Saldo_Atual;
+                    
+                    const previousBalanceDisplay = !isNaN(parseFloat(previousBalance)) 
+                        ? `<small>Saldo anterior: ${window.formatCurrency(parseFloat(previousBalance))}</small>`
+                        : '';
+                    
+                    li.innerHTML = `
+                        <div class="transaction-header">
+                            <span class="transaction-icon">${icon}</span>
+                            <div class="transaction-info">
+                                <span class="transaction-description">${description}</span>
+                                <span class="transaction-date">${formattedDate}</span>
+                            </div>
+                            <span class="transaction-amount ${typeClass}">
+                                ${sign} ${window.formatCurrency(parseFloat(transactionValue))}
+                            </span>
+                        </div>
+                        <div class="transaction-details">
+                            ${previousBalanceDisplay}
+                            <small>Saldo atual: ${window.formatCurrency(parseFloat(currentBalance))}</small>
+                        </div>
+                    `;
+                    
+                    transactionsList.appendChild(li);
+                });
+            } else {
+                transactionsList.innerHTML = '<li class="no-transactions">Nenhuma transação encontrada</li>';
+            }
         } else {
             transactionsList.innerHTML = '<li class="no-transactions">Nenhuma transação encontrada</li>';
         }
     }
+
+    function loadRefundHistory(historyData = null) {
+        const refundsList = document.getElementById('refunds-list');
+        const refundsSection = document.getElementById('refunds-section');
+        const history = historyData || guestData.historico;
+        
+        if (history && history.length > 0) {
+            // Filter refund transactions (those with motivo or tipo_operacao = 'estorno')
+            const refundTransactions = history.filter(transaction => {
+                const motivo = transaction.motivo || transaction.Motivo;
+                const operationType = transaction.tipo_operacao || transaction.Tipo_Operacao;
+                return motivo || (operationType && operationType.toLowerCase() === 'estorno');
+            });
+            
+            if (refundTransactions.length > 0) {
+                refundsSection.style.display = 'block';
+                refundsList.innerHTML = '';
+                
+                refundTransactions.forEach(transaction => {
+                    const li = document.createElement('li');
+                    li.className = 'transaction-item';
+                    
+                    // Handle both old and new field names
+                    const dateField = transaction.dt_transacao || transaction.Dt_Transacao;
+                    const date = new Date(dateField);
+                    const formattedDate = date.toLocaleDateString('pt-BR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    
+                    // Handle both old and new field names
+                    const motivo = transaction.motivo || transaction.Motivo;
+                    const transactionValue = transaction.valor_transacao || transaction.Valor_Transacao;
+                    const previousBalance = transaction.saldo_anterior || transaction.Saldo_Anterior;
+                    const currentBalance = transaction.saldo_atual || transaction.Saldo_Atual;
+                    
+                    const description = motivo || 'Estorno solicitado';
+                    
+                    const previousBalanceDisplay = !isNaN(parseFloat(previousBalance)) 
+                        ? `<small>Saldo anterior: ${window.formatCurrency(parseFloat(previousBalance))}</small>`
+                        : '';
+                    
+                    li.innerHTML = `
+                        <div class="transaction-header">
+                            <span class="transaction-icon">💸</span>
+                            <div class="transaction-info">
+                                <span class="transaction-description">${description}</span>
+                                <span class="transaction-date">${formattedDate}</span>
+                            </div>
+                            <span class="transaction-amount credit">
+                                + ${window.formatCurrency(parseFloat(transactionValue))}
+                            </span>
+                        </div>
+                        <div class="transaction-details">
+                            ${previousBalanceDisplay}
+                            <small>Saldo atual: ${window.formatCurrency(parseFloat(currentBalance))}</small>
+                        </div>
+                    `;
+                    
+                    refundsList.appendChild(li);
+                });
+            } else {
+                refundsSection.style.display = 'none';
+            }
+        } else {
+            refundsSection.style.display = 'none';
+        }
+    }
     
     loadTransactionHistory();
+    loadRefundHistory();
     window.addEventListener('beforeunload', () => {
         stopAutoRefresh();
     });
